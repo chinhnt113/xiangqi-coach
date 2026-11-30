@@ -4,7 +4,10 @@
   "description": "Xiangqi teaching app analysis core: rules, engine adapter, concept detectors",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "build:demo": "tsc -p demo && esbuild demo/main.ts --bundle --format=iife --target=es2022 --sourcemap --outfile=demo/build/demo.js",
+    "demo": "scripts/prepare-demo-engine.sh && npm run build:demo && python3 demo/serve.py",
+    "check:demo": "node scripts/check-demo-headless.mjs"
   },
   "keywords": [],
   "author": "",
