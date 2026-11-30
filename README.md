@@ -16,6 +16,56 @@ npm install
 npm test
 ```
 
+## Engine
+
+`src/engine/uci-engine.ts` drives Pikafish over UCI. `UciEngine.analyse(fen, { depth, movetime, multipv })` returns the deepest line per MultiPV rank with a centipawn or mate score, WDL and principal variation, from the side to move's point of view; `redPov` converts a score to Red's point of view. The same client runs on native Pikafish in Node (`native-transport.ts`) and on Pikafish WASM in the browser (`wasm-transport.ts`).
+
+Native Pikafish reads two environment variables:
+
+- `PIKAFISH_BIN`: path to the native Pikafish binary. The engine tests are skipped when it is unset.
+- `PIKAFISH_NNUE`: path to `pikafish.nnue`, passed to the engine as `EvalFile`.
+
+`scripts/build-pikafish-native.sh [target-dir]` clones official Pikafish at the pinned commit into `engine-bin/` (gitignored), builds it for the host, downloads the `master-net` net unless `PIKAFISH_NNUE` already points at one, and prints both values:
+
+```bash
+eval "$(scripts/build-pikafish-native.sh | sed 's/^/export /')"
+npm test
+```
+
+The browser build is Pikafish plus `engine-build/pikafish-wasm.patch`, compiled with Emscripten. `PIKAFISH_NNUE=... scripts/build-pikafish-wasm.sh [out-dir]` reproduces it in Docker (`emscripten/emsdk:3.1.74`) and splits the net into 20 MB parts. The browser demo analyses one position with MultiPV 3 and prints the result:
+
+```bash
+PIKAFISH_WASM_DIR=engine-bin/wasm npm run demo   # copies the engine into demo/engine, bundles, serves http://localhost:8771/
+npm run check:demo                               # in a second shell: headless Chrome check
+```
+
+`demo/serve.py` sends the COOP and COEP headers the threaded WASM build needs. On hosts that cannot set headers, `demo/coi-sw.js` adds them through a service worker.
+
+## Labeling positions
+
+Detector quality is measured against positions the project owner labels by hand, blind: label from the board alone, before looking at any detector output, so the numbers are not anchored on the code.
+
+1. List positions in a JSON file, each `{ "id", "source", "fen" }` or `{ "id", "source", "moves": [...], "ply": n }` (UCI moves with ranks 0-9 from the start position; `ply` is how many to play). See `data/positions-to-label.example.json`.
+2. Run `npm run label:sheet -- --in positions.json --out-html sheet.html --out-template labels.json`.
+3. Print `sheet.html` (one position per page) and fill the form by hand, then copy the answers into `labels.json`. Piece references look like `N@g7` (uppercase Red, lowercase Black); the format is in `src/evaluation/label-types.ts`, and `validateLabeledPositions` checks a filled file.
+
+Label hanging pieces and cannon threats only when they are real: a piece whose capture loses material, or a cannon capture that loses, is left out. The evaluation ignores threats the engine marks `refuted`, so a refuted threat in the labels shows up as a false negative.
+
+### Evaluating detectors
+
+```bash
+npm run evaluate -- --labels data/labeled-positions.json --depth 14 --thresholds 30,50,100 --json results.json
+```
+
+All flags are optional and default to the values shown, except `--json`, which writes the full per-threshold results only when given. The script needs `PIKAFISH_BIN` and `PIKAFISH_NNUE` (see Engine). It validates the label file first, then builds a fact sheet for every position once per verdict threshold and compares it with the labels:
+
+- Hanging pieces, cannon threats and pins are matched item by item (piece; attacker, target and kind; pinned piece, pinner and kind) and scored by precision and recall. Facts the engine marks `refuted` do not count as claims; `unchecked` ones do.
+- Open files are scored by agreement over the 9 files (open, semi-open for Red, semi-open for Black, or closed), palace weak points by agreement over the 18 palace points.
+
+Targets: precision of at least 90% and recall of at least 80% for hanging pieces, cannon threats and pins; at least 90% agreement for open files and palace weak points; no `confirmed` threat that the labels reject. A ratio with a zero denominator prints `n/a` and fails only when labels of that kind exist. The script prints the table at 50 cp, one sweep line per threshold, then every false positive, false negative and field disagreement with the position id and FEN. Exit code 0 means every target is met at 50 cp, 1 means at least one target is missed, 2 means bad arguments, an invalid label file or a failed run.
+
+`data/smoke-labeled-positions.json` holds six composed, engine-checked positions that exercise every detector at least once. They prove the tooling runs end to end; they are not the blind evaluation set.
+
 ## License and credits
 
 This project is licensed under the GNU General Public License version 3 or later (see `LICENSE`).
