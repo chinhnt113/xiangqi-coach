@@ -44,6 +44,10 @@ describe('buildFactSheet without an engine', () => {
     expect(sheet.facts[0]).toMatchObject({ id: 'f1', engine: { status: 'unchecked', reason: 'no-engine' } });
   });
 
+  it('rejects a FEN with a trailing moves list, which Pikafish would play before analysing', async () => {
+    await expect(buildFactSheet(`${START_FEN} - - 0 1 moves h2e2`, { oracle, engine: null, detectors: [] })).rejects.toThrow('Invalid xiangqi FEN');
+  });
+
   it('rejects an illegal FEN with a clear error', async () => {
     await expect(buildFactSheet('not a fen', { oracle, engine: null, detectors: [] })).rejects.toThrow(/Invalid xiangqi FEN/);
     // Parses as a board but has two red generals.

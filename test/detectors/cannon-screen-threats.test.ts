@@ -101,6 +101,11 @@ describe('detectCannonScreenThreats: nothing found', () => {
     expect(detect('5k3/9/9/4n4/9/9/4P4/4p4/4C4/3K5 w')).toEqual([]);
   });
 
+  it('a pinned cannon has no direct threat off its line', () => {
+    // Cannon e3 is pinned to the general e0 by the chariot e9, so it cannot take the horse i3 over the soldier g3.
+    expect(detect('3kr4/9/9/9/9/9/4C1P1n/9/9/4K4 w')).toEqual([]);
+  });
+
   it('the piece behind the screen is an own piece', () => {
     // Cannon e2, screen e4 (black soldier), then the red chariot e7: no enemy target on the line.
     expect(detect('5k3/9/4R4/9/9/4p4/9/4C4/9/3K5 w')).toEqual([]);

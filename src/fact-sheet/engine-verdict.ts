@@ -98,6 +98,8 @@ export async function attachEngineVerdicts(
     if (candidates.length === 0) return unchecked('capture-illegal');
     const top = result.lines[0];
     if (!top) return unchecked('no-engine-line');
+    // Every line loses to mate: mate scores sit a few points apart, so the threshold cannot tell captures apart.
+    if (top.mate !== null && top.mate < 0) return unchecked('lost-position');
     const bestValue = lineValue(top);
 
     // Several attackers: judge the best-scoring capture. Any capture in MultiPV outranks one outside it.

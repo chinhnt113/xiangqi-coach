@@ -5,10 +5,15 @@
 // Notation boundary: ffish numbers ranks 1..10 (Red's central cannon is "h3e3"); this project uses
 // Pikafish ranks 0..9 ("h2e2"). Every move crossing this boundary is converted. FEN needs no change.
 
+import { opponent } from './board-types.js';
+import { isInCheck } from './legal-moves.js';
 import { parseFen } from './parse-fen.js';
 import { placementErrors } from './piece-placement.js';
 
 const VARIANT = 'xiangqi';
+/** Pikafish rejects a FEN whose rule-60 counter or move number is outside these (position.cpp). */
+const MAX_HALFMOVE_CLOCK = 119;
+const MAX_FULLMOVE_NUMBER = 100_000;
 
 /** The subset of an ffish Board instance this wrapper uses. */
 export interface FfishBoard {
@@ -28,7 +33,7 @@ export interface FfishModule {
 export interface RulesOracle {
   /** Legal moves in Pikafish notation. Throws on an invalid FEN. */
   legalMoves(fen: string): string[];
-  /** True when ffish accepts the FEN for xiangqi and every piece stands on a square it can reach (see piece-placement.ts). */
+  /** True when ffish accepts the FEN and Pikafish can analyse it: pieces on reachable squares, the side not to move not in check, counters in range. */
   isLegalFen(fen: string): boolean;
   /** FEN after playing Pikafish-notation moves from `fen`. Throws on an invalid FEN or illegal move. */
   playMoves(fen: string, moves: readonly string[]): string;
@@ -78,8 +83,16 @@ export function createRulesOracle(ffish: FfishModule): RulesOracle {
 
   const isLegalFen = (fen: string): boolean => {
     try {
-      // ffish accepts some impossible placements (an elephant off its 7 squares) that make Pikafish exit.
-      return ffish.validateFen(fen, VARIANT) === 1 && placementErrors(parseFen(fen)).length === 0;
+      if (ffish.validateFen(fen, VARIANT) !== 1) return false;
+      // ffish accepts FENs that make Pikafish exit: impossible placements (an elephant off its 7 squares),
+      // the side not to move in check (facing generals included), and counters outside Pikafish's ranges.
+      const board = parseFen(fen);
+      return (
+        placementErrors(board).length === 0 &&
+        !isInCheck(board, opponent(board.sideToMove)) &&
+        board.halfmoveClock <= MAX_HALFMOVE_CLOCK &&
+        board.fullmoveNumber <= MAX_FULLMOVE_NUMBER
+      );
     } catch {
       return false;
     }

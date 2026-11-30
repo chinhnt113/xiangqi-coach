@@ -11,7 +11,7 @@ import { fileOf, offsetSquare, rankOf, type Board, type Move, type Side, type Sq
 import { ORTHOGONAL_STEPS } from '../board/attack-generator.js';
 import type { Detector, DetectedFact } from '../fact-sheet/fact-types.js';
 import { pieceRef } from '../fact-sheet/material.js';
-import { legalMovesFor } from './hanging-pieces.js';
+import { boardWithSideToMove, legalMovesFor } from './hanging-pieces.js';
 
 const UNCHECKED = { status: 'unchecked', reason: 'pending' } as const;
 
@@ -50,7 +50,13 @@ export const detectCannonScreenThreats: Detector = ({ board }) => {
       const [first, second, third] = piecesOnRay(board, from, df, dr, 3);
       if (first === undefined || second === undefined) continue;
 
-      if (isEnemy(second)) {
+      // A direct threat must be a legal capture now (a pinned cannon has none). Checks are kept, and so is
+      // every capture when the side to move is in check, because the null-move flip has no legal moves then.
+      const canCapture = (to: Square): boolean =>
+        isGeneral(to) ||
+        boardWithSideToMove(board, cannon.side) === null ||
+        movesOf(cannon.side).some((m) => m.from === from && m.to === to);
+      if (isEnemy(second) && canCapture(second)) {
         facts.push({
           type: 'cannonThreat',
           kind: 'direct',

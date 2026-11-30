@@ -1,7 +1,7 @@
 // Builds the fact sheet for one position: main engine analysis, static detectors, engine verdicts on threats,
 // stable ids and material. The detector list is passed in, so tests and the demo choose which detectors run.
 
-import { parseFen } from '../board/parse-fen.js';
+import { parseFen, toFen } from '../board/parse-fen.js';
 import type { RulesOracle } from '../board/rules-oracle.js';
 import { redPov, type AnalyseOptions, type EngineResult, type UciEngine } from '../engine/uci-engine.js';
 import { attachEngineVerdicts } from './engine-verdict.js';
@@ -52,11 +52,13 @@ export async function buildFactSheet(fen: string, options: BuildFactSheetOptions
   const trimmed = fen.trim();
   if (!oracle.isLegalFen(trimmed)) throw new Error(`Invalid xiangqi FEN: ${JSON.stringify(fen)}`);
   const board = parseFen(trimmed);
+  // Engine and detectors read the same canonical FEN: Pikafish would also play a trailing "moves ..." list.
+  const canonical = toFen(board);
 
-  const best = engine ? await engine.analyse(trimmed, mainSearchOptions(options)) : null;
-  const detected = detectors.flatMap((detect) => detect({ fen: trimmed, board, oracle }));
+  const best = engine ? await engine.analyse(canonical, mainSearchOptions(options)) : null;
+  const detected = detectors.flatMap((detect) => detect({ fen: canonical, board, oracle }));
   const checked = await attachEngineVerdicts(detected, {
-    fen: trimmed,
+    fen: canonical,
     board,
     oracle,
     engine,

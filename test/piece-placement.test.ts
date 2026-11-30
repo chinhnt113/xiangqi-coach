@@ -43,4 +43,12 @@ describe('isLegalFen with placement checks', () => {
     expect(oracle.isLegalFen('4k4/2b6/9/9/9/9/9/9/9/4K4 w')).toBe(false);
     expect(oracle.isLegalFen(START)).toBe(true);
   });
+
+  it('rejects FENs that Pikafish refuses: side not to move in check, facing generals, counters out of range', () => {
+    expect(oracle.isLegalFen('3k5/9/9/9/4r4/9/9/9/9/4K4 b - - 0 1')).toBe(false);
+    expect(oracle.isLegalFen('4k4/9/9/9/9/9/9/9/9/4K4 b')).toBe(false);
+    expect(oracle.isLegalFen(`${START} - - 120 1`)).toBe(false);
+    expect(oracle.isLegalFen(`${START} - - 0 100001`)).toBe(false);
+    expect(oracle.isLegalFen(`${START} - - 119 100000`)).toBe(true);
+  });
 });

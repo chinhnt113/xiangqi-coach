@@ -6,10 +6,15 @@
 <title>xiangqi-coach fact sheet demo</title>
 <script>
 // Hosts without COOP/COEP headers (GitHub Pages): install coi-sw.js and reload once so the page becomes cross-origin isolated. sessionStorage stops reload loops.
+// A failed registration is shown in #status and window.demoError instead of waiting forever.
 if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !sessionStorage.getItem('coiReloaded')) {
   navigator.serviceWorker.register('coi-sw.js').then(() => navigator.serviceWorker.ready).then(() => {
     sessionStorage.setItem('coiReloaded', '1');
     location.reload();
+  }, (error) => {
+    window.demoError = `service worker registration failed: ${error}`;
+    const status = document.getElementById('status');
+    if (status) status.textContent = `failed: ${window.demoError}`;
   });
 }
 </script>

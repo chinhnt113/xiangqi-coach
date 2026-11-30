@@ -1,7 +1,7 @@
 /* Service worker that adds the cross-origin isolation headers to every
  * response. Hosts like GitHub Pages cannot set COOP/COEP, but the threaded
  * WASM engine needs SharedArrayBuffer, which needs a cross-origin isolated
- * page. Hosts that can set real headers (see _headers) do not need this. */
+ * page. Hosts that send real headers, like demo/serve.py, do not need it. */
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));

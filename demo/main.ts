@@ -35,7 +35,9 @@ async function main(): Promise<void> {
 
   if (!self.crossOriginIsolated) {
     // index.html installs coi-sw.js and reloads once; only fail after that reload.
-    if (sessionStorage.getItem('coiReloaded')) throw new Error('page is not cross-origin isolated');
+    if (!('serviceWorker' in navigator)) throw new Error('page is not cross-origin isolated and this browser has no service workers');
+    // A hard reload bypasses the service worker, so the page loads without isolation.
+    if (sessionStorage.getItem('coiReloaded')) throw new Error('page is not cross-origin isolated; reload normally, not with a hard reload');
     status.textContent = 'waiting for cross-origin isolation reload';
     return;
   }

@@ -60,7 +60,7 @@ export interface CannonThreatFact {
   readonly engine: EngineVerdict;
 }
 
-/** An absolute pin: the pinned piece has moves the rules forbid only because they would expose its own general. */
+/** An absolute pin: without the pinned piece on the board, `pinner` would attack its general. The piece may have no move off the line at all (a soldier on its own file still counts). */
 export interface PinFact {
   readonly id: string;
   readonly type: 'pin';
