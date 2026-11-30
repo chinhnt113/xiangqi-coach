@@ -35,6 +35,8 @@ async function main(): Promise<void> {
 
   if (!self.crossOriginIsolated) {
     // index.html installs coi-sw.js and reloads once; only fail after that reload.
+    // index.html sets demoError when registration fails, possibly before #status existed.
+    if (window.demoError) throw new Error(window.demoError);
     if (!('serviceWorker' in navigator)) throw new Error('page is not cross-origin isolated and this browser has no service workers');
     // A hard reload bypasses the service worker, so the page loads without isolation.
     if (sessionStorage.getItem('coiReloaded')) throw new Error('page is not cross-origin isolated; reload normally, not with a hard reload');

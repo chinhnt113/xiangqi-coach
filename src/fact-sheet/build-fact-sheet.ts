@@ -67,7 +67,7 @@ export async function buildFactSheet(fen: string, options: BuildFactSheetOptions
   });
 
   return {
-    fen: trimmed,
+    fen: canonical,
     sideToMove: board.sideToMove,
     engine: best ? engineSummary(best, board.sideToMove) : null,
     material: materialCount(board),

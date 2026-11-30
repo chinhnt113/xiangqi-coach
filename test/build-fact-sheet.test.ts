@@ -31,7 +31,7 @@ beforeAll(async () => {
 describe('buildFactSheet without an engine', () => {
   it('assigns ids f1..fn in detector order and counts material', async () => {
     const sheet = await buildFactSheet(`  ${START_FEN} `, { oracle, engine: null, detectors: [openFiles, pins] });
-    expect(sheet.fen).toBe(START_FEN);
+    expect(sheet.fen).toBe(`${START_FEN} - - 0 1`); // canonical: the FEN the engine and detectors read
     expect(sheet.sideToMove).toBe('red');
     expect(sheet.engine).toBeNull();
     expect(sheet.facts.map((fact) => `${fact.id}:${fact.type}`)).toEqual(['f1:openFile', 'f2:openFile', 'f3:pin']);
