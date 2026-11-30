@@ -3,7 +3,8 @@
 //          --out-html sheet.html --out-template labels.json
 // Entries: { id, source, fen } or { id, source, moves: [UCI 0-9], ply } (moves played from the start position).
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { loadFfishNode } from '../src/board/load-ffish-node.js';
@@ -70,8 +71,12 @@ async function main(): Promise<void> {
   }
   const oracle = createRulesOracle(await loadFfishNode());
   const positions = resolvePositions(JSON.parse(readFileSync(values.in, 'utf8')), oracle);
-  if (values['out-html']) writeFileSync(values['out-html'], renderLabelingSheet(positions));
-  if (values['out-template']) writeFileSync(values['out-template'], JSON.stringify(emptyTemplate(positions), null, 2) + '\n');
+  const write = (file: string, text: string) => {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+  };
+  if (values['out-html']) write(values['out-html'], renderLabelingSheet(positions));
+  if (values['out-template']) write(values['out-template'], JSON.stringify(emptyTemplate(positions), null, 2) + '\n');
   console.log(`${positions.length} positions resolved`);
 }
 
