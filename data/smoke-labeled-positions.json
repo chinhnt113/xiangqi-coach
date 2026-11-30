@@ -1,0 +1,80 @@
+[
+  {
+    "id": "smoke-01",
+    "fen": "3aka3/9/2n6/p3p1p2/9/9/P1P1P4/2C6/9/3AKA3 w",
+    "source": "engine-arbitrated",
+    "labels": {
+      "hanging": ["n@c7"],
+      "cannonThreats": [{ "attacker": "C@c2", "target": "n@c7", "kind": "direct" }],
+      "pins": [],
+      "openFiles": { "open": ["b", "d", "f", "h", "i"], "semiOpenForRed": ["g"], "semiOpenForBlack": ["c"] },
+      "palaceWeakPoints": { "red": [], "black": [] }
+    },
+    "notes": "Composed for the tooling smoke test, not a blind label. Real hanging piece and direct cannon threat: the red cannon c2 jumps its own soldier c3 onto the undefended black horse c7. Pikafish depth 18 plays c2c7 at +683 against -24 for the second line. Files and palace from the definitions: a and e have soldiers of both sides, c only Red, g only Black; no piece reaches either palace."
+  },
+  {
+    "id": "smoke-02",
+    "fen": "2r1k4/4a4/4b4/9/9/9/2R3p2/9/2N1A4/2C1K4 w",
+    "source": "engine-arbitrated",
+    "labels": {
+      "hanging": [],
+      "cannonThreats": [{ "attacker": "C@c0", "target": "r@c9", "kind": "latent" }],
+      "pins": [],
+      "openFiles": { "open": ["a", "b", "c", "d", "e", "f", "h", "i"], "semiOpenForRed": ["g"], "semiOpenForBlack": [] },
+      "palaceWeakPoints": { "red": [], "black": [] }
+    },
+    "notes": "Composed for the tooling smoke test, not a blind label. Refuted bait: the black soldier g3 looks hanging to the red chariot c3, but taking it lifts the chariot off the c-file and the black chariot c9 takes the red horse c1. Pikafish depth 18: c3g3 scores +342 against +499 for c3c9, line c9c1 c0d0, so g3 is labeled NOT hanging. Latent cannon threat C@c0 -> r@c9 through the red horse c1 and the red chariot c3, either of which can leave the file. The chariots attack each other but each is defended (cannon c0 behind the horse screen, elephant e7), so neither is hanging."
+  },
+  {
+    "id": "smoke-03",
+    "fen": "r1baka3/9/4n4/p1p2N2p/9/9/6P1P/9/4R4/3K5 b",
+    "source": "engine-arbitrated",
+    "labels": {
+      "hanging": [],
+      "cannonThreats": [],
+      "pins": [{ "pinned": "n@e7", "pinner": "R@e1", "kind": "line" }],
+      "openFiles": { "open": ["b", "d", "e", "f", "h"], "semiOpenForRed": ["a", "c"], "semiOpenForBlack": ["g"] },
+      "palaceWeakPoints": { "red": [], "black": ["d7"] }
+    },
+    "notes": "Composed for the tooling smoke test, not a blind label. Central-file chariot pin: every move of the black horse e7 leaves file e and exposes the general e9 to the red chariot e1. The horse is attacked by the chariot but defended by the elephant c9, so it is not hanging (chariot for horse loses). Palace: the red horse f6 attacks d7 through the empty leg e6 and no black piece covers d7 (1 attacker, 0 defenders); e7 is 1 against 1 and e8 1 against 3. No cannons. Pikafish depth 18 shows no immediate material win for either side."
+  },
+  {
+    "id": "smoke-04",
+    "fen": "3ak4/2Nc5/9/2p3p2/9/9/P3P4/5R3/4A4/5K3 b",
+    "source": "engine-arbitrated",
+    "labels": {
+      "hanging": [],
+      "cannonThreats": [],
+      "pins": [{ "pinned": "c@d8", "pinner": "N@c8", "kind": "horseLeg" }],
+      "openFiles": { "open": ["b", "d", "f", "h", "i"], "semiOpenForRed": ["c", "g"], "semiOpenForBlack": ["a", "e"] },
+      "palaceWeakPoints": { "red": [], "black": ["f7", "f8"] }
+    },
+    "notes": "Composed for the tooling smoke test, not a blind label. Horse-leg pin: the black cannon d8 stands on the leg of the red horse c8; any cannon move frees the jump c8-e9 onto the black general. The red general is on f0, off the cannon's lines, so no red move is forbidden merely for creating a cannon screen. Palace: the red chariot f2 runs up the empty f-file and attacks f7, f8 and f9; only f9 is covered (by the general), so f7 and f8 are weak. The black cannon has no screen toward any red piece, so no cannon threats."
+  },
+  {
+    "id": "smoke-05",
+    "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b",
+    "source": "engine-arbitrated",
+    "labels": {
+      "hanging": ["p@e6"],
+      "cannonThreats": [{ "attacker": "C@e2", "target": "p@e6", "kind": "direct" }],
+      "pins": [],
+      "openFiles": { "open": ["b", "d", "f", "h"], "semiOpenForRed": [], "semiOpenForBlack": [] },
+      "palaceWeakPoints": { "red": [], "black": [] }
+    },
+    "notes": "Opening after Red's central cannon h2e2, Black to move. The black soldier e6 is undefended and attacked by the red cannon e2 over the e3 soldier; it is the side not to move's threat, so it was checked with the null move: with Red to move, Pikafish depth 18 plays e2e6 at +380 against +93 for the second line, so it is labeled hanging. The b-file cannons each see the enemy horse over one screen, which is a direct threat by geometry, but both horses are defended by their chariots and Pikafish depth 18 refutes both captures (b7b0 loses about 310 cp against h9g7; with Red to move b2b9 scores -17 against +380), so only real, unrefuted cannon threats are labeled and these two are left out. Files with soldiers of both sides: a, c, e, g, i."
+  },
+  {
+    "id": "smoke-06",
+    "fen": "3aka3/1n7/9/2r3p2/4n4/1N7/6P2/9/9/3AKA2R w",
+    "source": "engine-arbitrated",
+    "labels": {
+      "hanging": ["r@c6"],
+      "cannonThreats": [],
+      "pins": [{ "pinned": "n@e5", "pinner": "K@e0", "kind": "flyingGeneral" }],
+      "openFiles": { "open": ["a", "b", "c", "d", "e", "f", "h", "i"], "semiOpenForRed": [], "semiOpenForBlack": [] },
+      "palaceWeakPoints": { "red": [], "black": [] }
+    },
+    "notes": "Composed for the tooling smoke test, not a blind label. Cheaper-attacker hanging piece: the black chariot c6 is defended by the horse b8 but attacked by the red horse b4, and Pikafish depth 18 plays b4c6 at +20 against -384 for the second line (horse for chariot). Flying-general pin: the black horse e5 is the only piece between the two generals, so none of its moves is legal. Only file g has soldiers, of both sides."
+  }
+]

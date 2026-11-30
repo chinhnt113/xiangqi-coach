@@ -9,7 +9,8 @@
     "demo": "scripts/prepare-demo-engine.sh && npm run build:demo && python3 demo/serve.py",
     "check:demo": "node scripts/check-demo-headless.mjs",
     "label:sheet": "tsx scripts/make-labeling-sheet.ts",
-    "analyze": "tsx src/cli/analyze-position.ts"
+    "analyze": "tsx src/cli/analyze-position.ts",
+    "evaluate": "tsx scripts/evaluate-detectors.ts"
   },
   "keywords": [],
   "author": "",
