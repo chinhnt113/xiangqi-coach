@@ -3,6 +3,8 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createNativeTransport } from '../src/engine/native-transport.js';
 import { UciEngine, redPov } from '../src/engine/uci-engine.js';
 import type { UciTransport } from '../src/engine/uci-transport.js';
+import { loadFfishNode } from '../src/board/load-ffish-node.js';
+import { createRulesOracle } from '../src/board/rules-oracle.js';
 
 const START_FEN = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w';
 const MIDGAME_FEN = 'r1bakab1r/9/1cn3nc1/p1p1p1p1p/9/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB1R b';
@@ -69,10 +71,15 @@ describe.skipIf(!process.env.PIKAFISH_BIN)('UciEngine with native Pikafish', () 
     expect(result.lines.map((line) => line.rank)).toEqual([1, 2, 3]);
     const moves = result.lines.map((line) => line.move);
     expect(new Set(moves).size).toBe(3);
+    const oracle = createRulesOracle(await loadFfishNode());
+    const legal = new Set(oracle.legalMoves(START_FEN));
     for (const line of result.lines) {
       expect(line.move).toMatch(UCI_MOVE);
+      expect(legal.has(line.move)).toBe(true);
       expect(line.pv[0]).toBe(line.move);
       expect(line.pv.every((move) => UCI_MOVE.test(move))).toBe(true);
+      // The whole principal variation must replay legally from the start position.
+      expect(() => oracle.playMoves(START_FEN, line.pv)).not.toThrow();
       expect(line.scoreCp).not.toBeNull();
       expect(line.wdl?.reduce((sum, value) => sum + value, 0)).toBe(1000);
     }

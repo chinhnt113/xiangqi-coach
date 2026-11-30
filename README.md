@@ -41,6 +41,14 @@ npm run check:demo                               # in a second shell: headless C
 
 `demo/serve.py` sends the COOP and COEP headers the threaded WASM build needs. On hosts that cannot set headers, `demo/coi-sw.js` adds them through a service worker.
 
+## Labeling positions
+
+Detector quality is measured against positions the project owner labels by hand, blind: label from the board alone, before looking at any detector output, so the numbers are not anchored on the code.
+
+1. List positions in a JSON file, each `{ "id", "source", "fen" }` or `{ "id", "source", "moves": [...], "ply": n }` (UCI moves with ranks 0-9 from the start position; `ply` is how many to play). See `data/positions-to-label.example.json`.
+2. Run `npm run label:sheet -- --in positions.json --out-html sheet.html --out-template labels.json`.
+3. Print `sheet.html` (one position per page) and fill the form by hand, then copy the answers into `labels.json`. Piece references look like `N@g7` (uppercase Red, lowercase Black); the format is in `src/evaluation/label-types.ts`, and `validateLabeledPositions` checks a filled file.
+
 ## License and credits
 
 This project is licensed under the GNU General Public License version 3 or later (see `LICENSE`).

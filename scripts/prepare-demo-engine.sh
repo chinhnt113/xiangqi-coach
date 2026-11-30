@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Copies the Pikafish WASM build and its split net into demo/engine/ (gitignored).
 # Usage: scripts/prepare-demo-engine.sh
-# PIKAFISH_WASM_DIR picks the source directory; it defaults to the WASM spike's web/engine. scripts/build-pikafish-wasm.sh produces the same layout.
+# PIKAFISH_WASM_DIR picks the source directory; it defaults to engine-bin/wasm, the output of scripts/build-pikafish-wasm.sh.
 set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-src_dir="${PIKAFISH_WASM_DIR:-$HOME/Personal/Claude Chat/spikes/pikafish-wasm/web/engine}"
+src_dir="${PIKAFISH_WASM_DIR:-$repo_root/engine-bin/wasm}"
 out_dir="$repo_root/demo/engine"
 
 if [[ ! -f "$src_dir/net-manifest.json" ]]; then
