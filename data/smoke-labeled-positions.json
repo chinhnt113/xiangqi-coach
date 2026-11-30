@@ -58,11 +58,11 @@
     "labels": {
       "hanging": ["p@e6"],
       "cannonThreats": [{ "attacker": "C@e2", "target": "p@e6", "kind": "direct" }],
-      "pins": [],
+      "pins": [{ "pinned": "p@e6", "pinner": "C@e2", "kind": "line" }],
       "openFiles": { "open": ["b", "d", "f", "h"], "semiOpenForRed": [], "semiOpenForBlack": [] },
       "palaceWeakPoints": { "red": [], "black": [] }
     },
-    "notes": "Opening after Red's central cannon h2e2, Black to move. The black soldier e6 is undefended and attacked by the red cannon e2 over the e3 soldier; it is the side not to move's threat, so it was checked with the null move: with Red to move, Pikafish depth 18 plays e2e6 at +380 against +93 for the second line, so it is labeled hanging. The b-file cannons each see the enemy horse over one screen, which is a direct threat by geometry, but both horses are defended by their chariots and Pikafish depth 18 refutes both captures (b7b0 loses about 310 cp against h9g7; with Red to move b2b9 scores -17 against +380), so only real, unrefuted cannon threats are labeled and these two are left out. Files with soldiers of both sides: a, c, e, g, i."
+    "notes": "Opening after Red's central cannon h2e2, Black to move. The black soldier e6 is undefended and attacked by the red cannon e2 over the e3 soldier; it is the side not to move's threat, so it was checked with the null move: with Red to move, Pikafish depth 18 plays e2e6 at +380 against +93 for the second line, so it is labeled hanging. The b-file cannons each see the enemy horse over one screen, which is a direct threat by geometry, but both horses are defended by their chariots and Pikafish depth 18 refutes both captures (b7b0 loses about 310 cp against h9g7; with Red to move b2b9 scores -17 against +380), so only real, unrefuted cannon threats are labeled and these two are left out. Files with soldiers of both sides: a, c, e, g, i. The soldier e6 is pinned: it is the only piece between the screen e3 and the general e9, so without it the cannon e2 would give check. It has no move off the file anyway, but the sheet counts every absolute pin."
   },
   {
     "id": "smoke-06",

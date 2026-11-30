@@ -75,7 +75,7 @@ export function boardSvg(fen: string): string {
 const FORM = `<ol class="form">
 <li><b>Quân treo</b> (hanging): quân có thể bị ăn mà không có gì bảo vệ hoặc ăn xong bị lợi. Ghi dạng <code>N@g7</code>.<div class="box"></div></li>
 <li><b>Pháo uy hiếp</b>: trực tiếp (đã có ngòi, ăn được ngay) hay tiềm ẩn (chưa có ngòi, 1 nước nữa mới thành). Ghi: pháo, mục tiêu, trực tiếp/tiềm ẩn.<div class="box"></div></li>
-<li><b>Bị ghim</b>: theo đường (ăn quân sau), lộ mặt tướng (tướng đối mặt), cản chân mã. Ghi: quân bị ghim, quân ghim, loại.<div class="box"></div></li>
+<li><b>Bị ghim</b>: quân mà nếu nhấc khỏi bàn thì tướng bên mình bị chiếu ngay. Gồm theo đường (xe, hoặc pháo khi quân này là quân thứ hai giữa pháo và tướng), lộ mặt tướng (tướng đối mặt), cản chân mã. Tính cả khi quân bị ghim vốn không có nước nào rời đường. Ghi: quân bị ghim, quân ghim, loại.<div class="box"></div></li>
 <li><b>Cột mở / nửa mở</b>: cột mở = không có tốt nào. Nửa mở = chỉ có tốt của một bên. Ghi theo chữ cột a..i, nêu rõ nửa mở cho Đỏ hay Đen.<div class="box"></div></li>
 <li><b>Điểm yếu cửu cung</b>: ô trong cung của mỗi bên dễ bị tấn công hoặc thiếu người giữ. Ghi ô, ví dụ <code>d9</code>.<div class="box"></div></li>
 </ol>`;
