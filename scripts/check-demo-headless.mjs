@@ -1,6 +1,6 @@
-// Opens the engine demo page in headless Chrome over the DevTools protocol and prints its EngineResult.
+// Opens the fact sheet demo page in headless Chrome over the DevTools protocol and prints its FactSheet.
 // Usage: node scripts/check-demo-headless.mjs [url]   (default http://localhost:8771/; start demo/serve.py first)
-// Exits non-zero when the page is not cross-origin isolated, reports window.demoError, or times out.
+// Exits non-zero when the page is not cross-origin isolated, reports window.demoError, times out, or the FactSheet has no engine lines or no facts.
 // Env: CHROME_BIN overrides the Chrome path; DEMO_TIMEOUT_MS overrides the 120 s budget.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -70,7 +70,9 @@ async function run() {
   console.log(JSON.stringify(state ?? null, null, 2));
   if (!state?.isolated) throw new Error('page is not cross-origin isolated');
   if (state.error) throw new Error(`demo failed: ${state.error}`);
-  if (!state.result) throw new Error(`no EngineResult within ${timeoutMs} ms`);
+  if (!state.result) throw new Error(`no FactSheet within ${timeoutMs} ms`);
+  if (!(state.result.engine?.lines?.length > 0)) throw new Error('FactSheet has no engine lines');
+  if (!(state.result.facts?.length > 0)) throw new Error('FactSheet has no facts');
 }
 
 try {
