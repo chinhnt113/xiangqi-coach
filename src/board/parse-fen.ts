@@ -26,7 +26,7 @@ const LETTER_TO_KIND: Readonly<Record<string, PieceKind>> = {
   p: 'soldier',
 };
 
-const KIND_TO_LETTER: Readonly<Record<PieceKind, string>> = {
+export const KIND_TO_LETTER: Readonly<Record<PieceKind, string>> = {
   general: 'k',
   advisor: 'a',
   elephant: 'b',
