@@ -8,7 +8,8 @@
     "build:demo": "tsc -p demo && esbuild demo/main.ts --bundle --format=iife --target=es2022 --sourcemap --outfile=demo/build/demo.js",
     "demo": "scripts/prepare-demo-engine.sh && npm run build:demo && python3 demo/serve.py",
     "check:demo": "node scripts/check-demo-headless.mjs",
-    "label:sheet": "tsx scripts/make-labeling-sheet.ts"
+    "label:sheet": "tsx scripts/make-labeling-sheet.ts",
+    "analyze": "tsx src/cli/analyze-position.ts"
   },
   "keywords": [],
   "author": "",
