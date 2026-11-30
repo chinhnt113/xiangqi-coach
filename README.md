@@ -16,6 +16,31 @@ npm install
 npm test
 ```
 
+## Engine
+
+`src/engine/uci-engine.ts` drives Pikafish over UCI. `UciEngine.analyse(fen, { depth, movetime, multipv })` returns the deepest line per MultiPV rank with a centipawn or mate score, WDL and principal variation, from the side to move's point of view; `redPov` converts a score to Red's point of view. The same client runs on native Pikafish in Node (`native-transport.ts`) and on Pikafish WASM in the browser (`wasm-transport.ts`).
+
+Native Pikafish reads two environment variables:
+
+- `PIKAFISH_BIN`: path to the native Pikafish binary. The engine tests are skipped when it is unset.
+- `PIKAFISH_NNUE`: path to `pikafish.nnue`, passed to the engine as `EvalFile`.
+
+`scripts/build-pikafish-native.sh [target-dir]` clones official Pikafish at the pinned commit into `engine-bin/` (gitignored), builds it for the host, downloads the `master-net` net unless `PIKAFISH_NNUE` already points at one, and prints both values:
+
+```bash
+eval "$(scripts/build-pikafish-native.sh | sed 's/^/export /')"
+npm test
+```
+
+The browser build is Pikafish plus `engine-build/pikafish-wasm.patch`, compiled with Emscripten. `PIKAFISH_NNUE=... scripts/build-pikafish-wasm.sh [out-dir]` reproduces it in Docker (`emscripten/emsdk:3.1.74`) and splits the net into 20 MB parts. The browser demo analyses one position with MultiPV 3 and prints the result:
+
+```bash
+PIKAFISH_WASM_DIR=engine-bin/wasm npm run demo   # copies the engine into demo/engine, bundles, serves http://localhost:8771/
+npm run check:demo                               # in a second shell: headless Chrome check
+```
+
+`demo/serve.py` sends the COOP and COEP headers the threaded WASM build needs. On hosts that cannot set headers, `demo/coi-sw.js` adds them through a service worker.
+
 ## License and credits
 
 This project is licensed under the GNU General Public License version 3 or later (see `LICENSE`).

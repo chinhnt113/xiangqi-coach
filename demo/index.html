@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xiangqi-coach engine demo</title>
+<script>
+// Hosts without COOP/COEP headers (GitHub Pages): install coi-sw.js and reload once so the page becomes cross-origin isolated. sessionStorage stops reload loops.
+if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !sessionStorage.getItem('coiReloaded')) {
+  navigator.serviceWorker.register('coi-sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    sessionStorage.setItem('coiReloaded', '1');
+    location.reload();
+  });
+}
+</script>
+<script defer src="build/demo.js"></script>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; color: #111; }
+  pre { background: #f4f4f4; padding: 8px; overflow: auto; }
+</style>
+</head>
+<body>
+<h1>Engine demo: Pikafish WASM</h1>
+<p id="env"></p>
+<p>FEN: <code id="fen"></code></p>
+<p>Status: <span id="status">starting</span></p>
+<h2>EngineResult</h2>
+<pre id="result"></pre>
+<p>Engine: <a href="https://github.com/official-pikafish/Pikafish">Pikafish</a> (GPLv3, <a href="engine/COPYING.txt">license</a>), built from commit 0e96399 with a browser entry-point patch adapted from <a href="https://github.com/brianhliou/pikafish-wasm">brianhliou/pikafish-wasm</a>. Net: <a href="https://github.com/official-pikafish/Networks">official-pikafish/Networks</a> master-net, under its NNUE license (non-commercial).</p>
+</body>
+</html>
