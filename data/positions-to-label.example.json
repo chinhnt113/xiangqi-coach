@@ -1,0 +1,18 @@
+[
+  {
+    "id": "ex01",
+    "source": "composed",
+    "fen": "4k4/9/9/9/9/9/9/9/4C4/4K4 w - - 0 1"
+  },
+  {
+    "id": "ex02",
+    "source": "own-game",
+    "moves": ["h2e2", "h9g7", "h0g2", "i9h9", "i0h0"],
+    "ply": 4
+  },
+  {
+    "id": "ex03",
+    "source": "composed",
+    "fen": "3k5/9/4b4/9/4n4/9/9/4C4/9/3K1R3 b - - 0 1"
+  }
+]

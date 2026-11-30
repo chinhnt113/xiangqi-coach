@@ -4,7 +4,8 @@
   "description": "Xiangqi teaching app analysis core: rules, engine adapter, concept detectors",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "label:sheet": "tsx scripts/make-labeling-sheet.ts"
   },
   "keywords": [],
   "author": "",
