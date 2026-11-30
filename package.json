@@ -1,0 +1,28 @@
+{
+  "name": "xiangqi-coach",
+  "version": "0.1.0",
+  "description": "Xiangqi teaching app analysis core: rules, engine adapter, concept detectors",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "ffish": "^0.7.10",
+    "ffish-es6": "^0.7.10"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

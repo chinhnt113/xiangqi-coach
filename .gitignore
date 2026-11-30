@@ -1,0 +1,10 @@
+node_modules/
+dist/
+demo/build/
+demo/engine/
+*.nnue
+*.nnue.part-*
+engine-bin/
+coverage/
+.scratch/
+.DS_Store
