@@ -1,18 +1,26 @@
-// Demo page entry: analyses one FEN with Pikafish WASM in the browser and prints the EngineResult. Bundled by esbuild into demo/build/demo.js. Sets window.demoResult or window.demoError for scripts/check-demo-headless.mjs.
+// Demo page entry: builds the fact sheet of one FEN in the browser (Pikafish WASM for the engine, ffish-es6 for the rules) and prints it. Bundled by esbuild into demo/build/demo.js. Sets window.demoResult or window.demoError for scripts/check-demo-headless.mjs.
 
-import { UciEngine, type EngineResult } from '../src/engine/uci-engine.js';
+import * as ffishEs6 from 'ffish-es6';
+import { createRulesOracle } from '../src/board/rules-oracle.js';
+import { ALL_DETECTORS } from '../src/detectors/all-detectors.js';
+import { UciEngine } from '../src/engine/uci-engine.js';
 import { createWasmTransport } from '../src/engine/wasm-transport.js';
+import { buildFactSheet } from '../src/fact-sheet/build-fact-sheet.js';
+import type { FactSheet } from '../src/fact-sheet/fact-types.js';
 
 declare global {
   interface Window {
-    demoResult?: EngineResult;
+    demoResult?: FactSheet;
     demoError?: string;
   }
 }
 
 // Central Cannon vs Screen Horses after three moves, Black to move.
 const FEN = 'r1bakab1r/9/1cn3nc1/p1p1p1p1p/9/2P6/P3P1P1P/1C2C1N2/9/RNBAKAB1R b';
-const OPTIONS = { movetime: 2000, multipv: 3 };
+const OPTIONS = { movetime: 2000, multipv: 5 };
+
+// ffish-es6 ships ESM JavaScript (`export default Module`) without "type": "module", so TypeScript (NodeNext) types the default export as the CommonJS namespace. In the esbuild bundle `.default` is the factory the package's ffish.d.ts declares as `Module`; the cast restores that declared type.
+const loadFfish = ffishEs6.default as unknown as typeof ffishEs6.Module;
 
 function element(id: string): HTMLElement {
   const found = document.getElementById(id);
@@ -32,6 +40,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  status.textContent = 'loading rules';
+  // scripts/prepare-demo-engine.sh copies ffish.wasm next to the engine; resolve it relative to the page.
+  const oracle = createRulesOracle(await loadFfish({ locateFile: (file) => `engine/${file}` }));
+
   status.textContent = 'loading engine';
   const transport = await createWasmTransport({
     engineBaseUrl: 'engine/',
@@ -44,10 +56,10 @@ async function main(): Promise<void> {
   try {
     status.textContent = `analysing (movetime ${OPTIONS.movetime} ms, MultiPV ${OPTIONS.multipv})`;
     const started = performance.now();
-    const result = await engine.analyse(FEN, OPTIONS);
-    status.textContent = `done in ${Math.round(performance.now() - started)} ms`;
-    element('result').textContent = JSON.stringify(result, null, 2);
-    window.demoResult = result;
+    const factSheet = await buildFactSheet(FEN, { oracle, engine, detectors: ALL_DETECTORS, ...OPTIONS });
+    status.textContent = `done in ${Math.round(performance.now() - started)} ms (${factSheet.facts.length} facts)`;
+    element('result').textContent = JSON.stringify(factSheet, null, 2);
+    window.demoResult = factSheet;
   } finally {
     engine.close();
   }
