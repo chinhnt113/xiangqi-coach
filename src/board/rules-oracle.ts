@@ -5,6 +5,9 @@
 // Notation boundary: ffish numbers ranks 1..10 (Red's central cannon is "h3e3"); this project uses
 // Pikafish ranks 0..9 ("h2e2"). Every move crossing this boundary is converted. FEN needs no change.
 
+import { parseFen } from './parse-fen.js';
+import { placementErrors } from './piece-placement.js';
+
 const VARIANT = 'xiangqi';
 
 /** The subset of an ffish Board instance this wrapper uses. */
@@ -25,7 +28,7 @@ export interface FfishModule {
 export interface RulesOracle {
   /** Legal moves in Pikafish notation. Throws on an invalid FEN. */
   legalMoves(fen: string): string[];
-  /** True when ffish accepts the FEN for xiangqi. */
+  /** True when ffish accepts the FEN for xiangqi and every piece stands on a square it can reach (see piece-placement.ts). */
   isLegalFen(fen: string): boolean;
   /** FEN after playing Pikafish-notation moves from `fen`. Throws on an invalid FEN or illegal move. */
   playMoves(fen: string, moves: readonly string[]): string;
@@ -75,7 +78,8 @@ export function createRulesOracle(ffish: FfishModule): RulesOracle {
 
   const isLegalFen = (fen: string): boolean => {
     try {
-      return ffish.validateFen(fen, VARIANT) === 1;
+      // ffish accepts some impossible placements (an elephant off its 7 squares) that make Pikafish exit.
+      return ffish.validateFen(fen, VARIANT) === 1 && placementErrors(parseFen(fen)).length === 0;
     } catch {
       return false;
     }

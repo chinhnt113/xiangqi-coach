@@ -63,7 +63,7 @@ describe('rules oracle', () => {
   it('agrees with our generator on the hand-checked rule positions', () => {
     // Horse leg blocked, elephant moves, generals that must not face each other.
     for (const fen of [
-      '3k5/9/9/9/9/9/9/9/1P7/1N2K4 w - - 0 1',
+      '3k5/9/9/9/9/9/9/9/1p7/1N2K4 w - - 0 1',
       '3k5/9/9/9/9/9/9/9/9/2B1K4 w - - 0 1',
       '4k4/9/9/9/9/9/9/9/9/3K5 w - - 0 1',
     ]) {

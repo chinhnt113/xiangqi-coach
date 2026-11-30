@@ -48,7 +48,7 @@ describe('detectHangingPieces: reported', () => {
 
   it('lists only attackers whose capture is legal: the pinned horse e2 is left out', () => {
     // Red horse e2 is pinned to the general e0 by the chariot e8; the chariot c0 can still take c3.
-    expect(detect('5k3/4r4/9/9/9/9/2c6/4N4/3A5/2R1K4 w')).toEqual([hanging('c@c3', 'black', ['R@c0'], [], 4.5)]);
+    expect(detect('5k3/4r4/9/9/9/9/2c6/4N4/9/2R1K1B2 w')).toEqual([hanging('c@c3', 'black', ['R@c0'], [], 4.5)]);
   });
 
   it('drops a defender whose recapture is illegal: the black horse e7 is pinned by the chariot e1', () => {
@@ -74,8 +74,8 @@ describe('detectHangingPieces: not reported', () => {
 
   it('a piece attacked only by a pinned piece, whose capture is illegal', () => {
     // Black cannon c3 is attacked only by the red horse e2, pinned to the general e0 by the chariot e8.
-    // The horse itself is attacked by the chariot but defended by the advisor d1.
-    expect(detect('5k3/4r4/9/9/9/9/2c6/4N4/3A5/4K4 w')).toEqual([]);
+    // The horse itself is attacked by the chariot but defended by the elephant g0.
+    expect(detect('5k3/4r4/9/9/9/9/2c6/4N4/9/4K1B2 w')).toEqual([]);
   });
 
   it('a defended piece attacked by a more valuable piece', () => {
