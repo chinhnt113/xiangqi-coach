@@ -1,16 +1,19 @@
 // IndexedDB storage with a tiny promise wrapper and no dependencies.
 //
-// Stores: `meta` (key-value: 'rating', 'settings'), `ratingHistory` (auto-increment), `games` (keyPath 'id'), `puzzleAttempts` (keyPath 'id'), `lessonProgress` (keyPath 'lessonId'; added in version 2). Pages read and write through the functions below only.
+// Stores: `meta` (key-value: 'rating', 'settings', 'ratedGameInProgress'), `ratingHistory` (auto-increment), `games` (keyPath 'id'), `puzzleAttempts` (keyPath 'id'), `lessonProgress` (keyPath 'lessonId'; added in version 2). Pages read and write through the functions below only.
 
 import { DEFAULT_RATING, updateFromPuzzle, type GlickoRating } from '../../src/rating/glicko2.js';
 import {
   DEFAULT_SETTINGS,
   makeBackup,
+  validateRatedGameInProgress,
   validateRating,
   validateSettings,
   type Backup,
+  type HabitCount,
   type LessonProgress,
   type PuzzleAttempt,
+  type RatedGameInProgress,
   type RatingEntry,
   type Settings,
   type StoredGame,
@@ -22,6 +25,17 @@ type StoreName = 'meta' | 'ratingHistory' | 'games' | 'puzzleAttempts' | 'lesson
 const STORES: readonly StoreName[] = ['meta', 'ratingHistory', 'games', 'puzzleAttempts', 'lessonProgress'];
 
 let opening: Promise<IDBDatabase> | null = null;
+const blockedListeners = new Set<(blocked: boolean) => void>();
+
+/**
+ * Calls `listener` with true while opening the database waits for another tab of the app that holds an older version open, and with false once it opens. Returns the function that removes the listener.
+ */
+export function onStorageBlocked(listener: (blocked: boolean) => void): () => void {
+  blockedListeners.add(listener);
+  return () => void blockedListeners.delete(listener);
+}
+
+const setBlocked = (blocked: boolean): void => blockedListeners.forEach((listener) => listener(blocked));
 
 function promised<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -42,6 +56,7 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('lessonProgress')) db.createObjectStore('lessonProgress', { keyPath: 'lessonId' });
     };
     request.onsuccess = () => {
+      setBlocked(false);
       const db = request.result;
       // A newer version opened in another tab: close so its upgrade is not blocked; the next call reopens.
       db.onversionchange = () => {
@@ -50,8 +65,12 @@ function openDatabase(): Promise<IDBDatabase> {
       };
       resolve(db);
     };
-    request.onerror = () => reject(request.error ?? new Error('Cannot open IndexedDB'));
-    request.onblocked = () => reject(new Error('IndexedDB is blocked by another tab'));
+    request.onerror = () => {
+      setBlocked(false);
+      reject(request.error ?? new Error('Cannot open IndexedDB'));
+    };
+    // An older version is still open in another tab. The request stays pending and succeeds once that tab closes the database, so every call waits on this one request instead of failing.
+    request.onblocked = () => setBlocked(true);
   }).catch((error: unknown) => {
     opening = null; // let the next call retry
     throw error;
@@ -98,23 +117,66 @@ export function saveSettings(settings: Settings): Promise<void> {
   return transaction(['meta'], 'readwrite', (tx) => void tx.objectStore('meta').put(settings, 'settings'));
 }
 
-/** Saves a finished game and, for a rated game, the new rating and its history entry, atomically. */
+const RATED_IN_PROGRESS = 'ratedGameInProgress';
+
+/** Saves a finished game and, for a rated game, the new rating and its history entry, atomically. Also clears the in-progress marker of the same game. */
 export function saveFinishedGame(game: StoredGame, rating?: { entry: RatingEntry }): Promise<void> {
-  return transaction(['games', 'meta', 'ratingHistory'], 'readwrite', (tx) => {
+  return transaction(['games', 'meta', 'ratingHistory'], 'readwrite', async (tx) => {
     tx.objectStore('games').put(game);
+    const meta = tx.objectStore('meta');
     if (rating) {
-      tx.objectStore('meta').put(rating.entry.after, 'rating');
+      meta.put(rating.entry.after, 'rating');
       tx.objectStore('ratingHistory').add(rating.entry);
     }
+    const marker = (await promised(meta.get(RATED_IN_PROGRESS))) as Partial<RatedGameInProgress> | undefined;
+    if (marker?.id === game.id) meta.delete(RATED_IN_PROGRESS);
   });
 }
 
-/** Saves the computed review of a stored game. */
-export async function saveGameReview(id: string, review: NonNullable<StoredGame['review']>): Promise<void> {
+/** Writes the marker of the Rated game in progress (see RatedGameInProgress). */
+export function saveRatedGameInProgress(marker: RatedGameInProgress): Promise<void> {
+  return transaction(['meta'], 'readwrite', (tx) => void tx.objectStore('meta').put(marker, RATED_IN_PROGRESS));
+}
+
+/**
+ * Records the Rated game `id` left in progress by a closed or reloaded page: `record` turns the marker into the finished game and its rating entry from the stored rating, and the game, the rating, the history entry and the cleared marker are written in one transaction. Resolves with the saved game, or null when the marker is gone or belongs to another game. A marker that fails validation is dropped.
+ */
+export function settleRatedGameInProgress(
+  id: string,
+  record: (marker: RatedGameInProgress, rating: GlickoRating) => { game: StoredGame; entry: RatingEntry },
+): Promise<StoredGame | null> {
+  return transaction(['games', 'meta', 'ratingHistory'], 'readwrite', async (tx) => {
+    const meta = tx.objectStore('meta');
+    const stored: unknown = await promised(meta.get(RATED_IN_PROGRESS));
+    if ((stored as Partial<RatedGameInProgress> | undefined)?.id !== id) return null;
+    meta.delete(RATED_IN_PROGRESS);
+    let marker: RatedGameInProgress;
+    try {
+      marker = validateRatedGameInProgress(stored);
+    } catch (error) {
+      console.error('Dropped an invalid Rated game marker', error);
+      return null;
+    }
+    const { game, entry } = record(marker, storedRating(await promised(meta.get('rating'))));
+    tx.objectStore('games').put(game);
+    meta.put(entry.after, 'rating');
+    tx.objectStore('ratingHistory').add(entry);
+    return game;
+  });
+}
+
+/** The marker of the Rated game in progress, if any, unvalidated except for its id. */
+export async function ratedGameInProgressId(): Promise<string | null> {
+  const stored = (await transaction(['meta'], 'readonly', (tx) => promised(tx.objectStore('meta').get(RATED_IN_PROGRESS)))) as Partial<RatedGameInProgress> | undefined;
+  return typeof stored?.id === 'string' ? stored.id : null;
+}
+
+/** Saves the computed review of a stored game, with the habit counts it gives. */
+export async function saveGameReview(id: string, review: NonNullable<StoredGame['review']>, habits: readonly HabitCount[]): Promise<void> {
   await transaction(['games'], 'readwrite', async (tx) => {
     const store = tx.objectStore('games');
     const game = (await promised(store.get(id))) as StoredGame | undefined;
-    if (game) store.put({ ...game, review });
+    if (game) store.put({ ...game, review, habits });
   });
 }
 

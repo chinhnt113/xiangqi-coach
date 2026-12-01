@@ -60,12 +60,14 @@ await build({
 for (const file of ['index.html', 'styles.css', 'manifest.webmanifest']) copyFileSync(join(root, 'app', file), join(dist, file));
 cpSync(join(root, 'app/icons'), join(dist, 'icons'), { recursive: true });
 copyFileSync(join(root, 'demo/pikafish-worker.js'), join(dist, 'pikafish-worker.js'));
-// Puzzle and lesson data, fetched by app/content/content-data.ts and precached with the shell for offline use.
-const dataFiles = { 'data/puzzles.json': 'data/puzzles/puzzles.json', 'data/lessons.json': 'data/lessons/lessons.json' };
+// Puzzle and lesson data, fetched by app/content/content-data.ts and precached with the shell for offline use. The puzzle sources file carries the licenses and notices of the imported collections (the MIT notice of XiangqiBench must ship with the data); it is served as .txt so a browser shows it instead of downloading it, and Settings links to it.
+const dataFiles = { 'data/puzzles.json': 'data/puzzles/puzzles.json', 'data/lessons.json': 'data/lessons/lessons.json', 'data/puzzle-sources.txt': 'data/puzzles/SOURCES.md' };
 mkdirSync(join(dist, 'data'));
 for (const [to, from] of Object.entries(dataFiles)) copyFileSync(join(root, from), join(dist, to));
+// The app's own license (GPLv3 or later), linked from Settings.
+copyFileSync(join(root, 'LICENSE'), join(dist, 'LICENSE.txt'));
 
-const shellFiles = ['index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'pikafish-worker.js', ...Object.keys(dataFiles), ...readdirSync(join(dist, 'icons')).map((icon) => `icons/${icon}`)];
+const shellFiles = ['index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'pikafish-worker.js', 'LICENSE.txt', ...Object.keys(dataFiles), ...readdirSync(join(dist, 'icons')).map((icon) => `icons/${icon}`)];
 // Versions change whenever a cached file changes, so a new deploy installs a new service worker that refreshes the caches.
 const digest = (files) => {
   const hash = createHash('sha256');

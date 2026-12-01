@@ -9,6 +9,7 @@ import { createWasmTransport } from '../../src/engine/wasm-transport.js';
 import { CachedUciEngine } from './cached-uci-engine.js';
 import { ENGINE_START_TIMEOUT_MESSAGE, ENGINE_START_TIMEOUT_MS, withStartTimeout } from './start-timeout.js';
 import { timings } from './timings.js';
+import { errorText, PlayerError } from '../ui/error-text.js';
 
 // ffish-es6 ships ESM JavaScript (`export default Module`) without "type": "module", so TypeScript (NodeNext) types the default export as the CommonJS namespace. In the esbuild bundle `.default` is the factory the package's ffish.d.ts declares as `Module`; the cast restores that declared type.
 const loadFfish = ffishEs6.default as unknown as typeof ffishEs6.Module;
@@ -54,7 +55,7 @@ async function serviceWorkerControl(): Promise<void> {
 async function load(): Promise<Analysis> {
   const started = performance.now();
   await serviceWorkerControl();
-  if (!self.crossOriginIsolated) throw new Error('Trang chưa bật chế độ cô lập (cross-origin isolation) nên chưa chạy được engine. Hãy tải lại trang.');
+  if (!self.crossOriginIsolated) throw new PlayerError('Trang chưa sẵn sàng để chạy máy cờ. Hãy tải lại trang.');
   setStatus({ state: 'loading', step: 'rules', loaded: 0, total: 0 });
   // The app bundle copies ffish.wasm into engine/; resolve it relative to the page so any base path works.
   const oracle = createRulesOracle(await loadFfish({ locateFile: (file: string) => `engine/${file}` }));
@@ -100,7 +101,7 @@ export function whenEngineReady(): Promise<Analysis> {
     },
     (error: unknown) => {
       loading = null;
-      setStatus({ state: 'failed', message: error instanceof Error ? error.message : String(error) });
+      setStatus({ state: 'failed', message: errorText(error, 'Máy cờ gặp lỗi khi khởi động. Hãy bấm Thử lại hoặc tải lại trang.') });
       throw error;
     },
   );

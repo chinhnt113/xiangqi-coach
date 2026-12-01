@@ -2,17 +2,18 @@
 
 import { validateLessons, type Lesson } from '../../scripts/lessons/lesson-schema.js';
 import { puzzleSchemaErrors, type Puzzle } from '../../scripts/puzzles/puzzle-types.js';
+import { PlayerError } from '../ui/error-text.js';
 
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(path);
-  if (!response.ok) throw new Error(`Không tải được dữ liệu (${response.status}).`);
+  if (!response.ok) throw new PlayerError('Không tải được dữ liệu bài tập và bài học. Hãy kiểm tra mạng rồi tải lại trang.');
   return response.json();
 }
 
 function checked<T>(errors: readonly string[], value: unknown, what: string): T {
   if (errors.length) {
     console.error(`${what}:`, errors.slice(0, 5));
-    throw new Error(`Dữ liệu ${what} bị lỗi.`);
+    throw new PlayerError(`Dữ liệu ${what} bị lỗi.`);
   }
   return value as T; // validated above
 }

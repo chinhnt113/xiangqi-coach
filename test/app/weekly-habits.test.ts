@@ -1,6 +1,7 @@
 // Habits grouped by ISO week for the Progress page.
 import { describe, expect, it } from 'vitest';
 import type { GameReview } from '../../src/coach/index.js';
+import { habitCounts } from '../../app/progress/game-habits.js';
 import { isoWeek, weeklyHabits } from '../../app/progress/weekly-habits.js';
 
 // Noon UTC keeps the local calendar date the same in every time zone from UTC-11 to UTC+11.
@@ -26,11 +27,11 @@ describe('isoWeek', () => {
 });
 
 describe('weeklyHabits', () => {
-  it('sums habit occurrences of reviewed games per week, newest week first, skipping unreviewed games', () => {
+  it('sums habit occurrences per week from stored counts or stored reviews, newest week first, skipping games not counted yet', () => {
     const weeks = weeklyHabits([
       { date: at('2026-11-24').toISOString(), review: review([habit('ignored_threat', [3, 9]), habit('loses_material', [5])]) },
       { date: at('2026-12-01').toISOString(), review: review([habit('loses_material', [7])]) },
-      { date: at('2026-12-03').toISOString(), review: review([habit('loses_material', [3, 11]), habit('missed_capture', [1])]) },
+      { date: at('2026-12-03').toISOString(), habits: [{ kind: 'loses_material', count: 2 }, { kind: 'missed_capture', count: 1 }] },
       { date: at('2026-12-02').toISOString() },
     ]);
     expect(weeks.map((w) => ({ key: w.key, games: w.games, counts: w.counts }))).toEqual([
@@ -39,7 +40,15 @@ describe('weeklyHabits', () => {
     ]);
   });
 
-  it('is empty without reviewed games', () => {
+  it('counts each reason once per move', () => {
+    const reasons = (...kinds: ('positional' | 'ignored_threat' | 'loses_material')[]) => ({ reasons: kinds.map((kind) => ({ kind }) as GameReview['reviews'][number]['reasons'][number]) });
+    expect(habitCounts([reasons('ignored_threat', 'loses_material'), reasons(), reasons('ignored_threat', 'ignored_threat')])).toEqual([
+      { kind: 'ignored_threat', count: 2 },
+      { kind: 'loses_material', count: 1 },
+    ]);
+  });
+
+  it('is empty without counted games', () => {
     expect(weeklyHabits([{ date: at('2026-12-01').toISOString() }])).toEqual([]);
   });
 });

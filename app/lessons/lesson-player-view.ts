@@ -7,6 +7,7 @@ import { createBoardView } from '../board/board-view.js';
 import { checkSquare } from '../board/game-helpers.js';
 import { routeHash } from '../router.js';
 import { saveLessonProgress } from '../storage/database.js';
+import { errorText } from '../ui/error-text.js';
 import type { LessonProgress } from '../storage/storage-schema.js';
 import { append, h } from '../ui/dom.js';
 import { lessonItems, matchLessonMove, type LessonItem } from './lesson-steps.js';
@@ -38,7 +39,7 @@ export function renderLessonPlayer(root: HTMLElement, lesson: Lesson, saved: Les
       () => (errorLine.hidden = true),
       (error: unknown) => {
         errorLine.hidden = false;
-        errorLine.textContent = `Không lưu được tiến độ: ${error instanceof Error ? error.message : String(error)}`;
+        errorLine.textContent = errorText(error, 'Không lưu được tiến độ bài học.');
       },
     );
   };

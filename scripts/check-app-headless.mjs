@@ -1,12 +1,14 @@
 // Headless Chrome check of the built app at a 375x812 phone viewport:
 // 1. plays a full Learn-mode game as Red against level 1 through the board's tap targets (moves suggested by the engine through the ?test hook; one deliberately bad move to make the coach stop, then "Xem lý do" and "Đi lại");
-// 2. plays a short Rated game and resigns, and checks the rating change;
+// 2. plays a short Rated game with one bad move and resigns, and checks the rating change;
 // 3. opens the review of the first game from History and checks that the summary and per-move notes render and that stepping works;
 // 4. solves a three-move puzzle by tapping squares, after one deliberate wrong move whose feedback and take-back it checks, and checks the rating change;
 // 5. completes the first move step of a lesson and checks that the lesson list shows it in progress;
-// 6. opens Progress and checks the rating chart (game and puzzle markers), the rating with its RD and the weekly habits;
+// 6. opens Progress and checks the rating chart (game and puzzle markers), the rating with its RD, the weekly habits chart and list;
 // 7. leaves a running Rated game for another page, accepts the warning and checks that the game is saved as a resignation;
-// 8. reloads offline and checks that the service worker serves the app, the engine and the puzzle data;
+// 8. reloads the page during a Rated game and checks that the app records it as a resignation on the next start, with the notice on the home page;
+// 9. opens Settings and checks that the credits link to the shipped puzzle sources with the MIT notice;
+// 10. reloads offline and checks that the service worker serves the app, the engine and the puzzle data;
 // and asserts that no visible text shows a FEN, a UCI move or a square name, and that the bottom bar fits 375 px. Prints the measured timings.
 // Usage: node scripts/check-app-headless.mjs [url]   (default http://localhost:8772/xiangqi-coach/). Starts app/serve.py when nothing answers at the URL, and stops it at the end. Run npm run build:app first.
 // Env: CHROME_BIN, APP_TIMEOUT_MS (default 600 s), APP_SCREENSHOTS_DIR (save PNGs of key screens there).
@@ -156,7 +158,8 @@ async function run(chrome) {
   await evaluate(`(() => { document.querySelector('select[name=level]').value = '1'; document.querySelector('input[name=mode][value=rated]').checked = true; return true; })()`);
   await click('[data-action=start]');
   await waitFor('the rated game', `window.xqTest.state()?.phase === 'player'`, 30_000);
-  await tapMove(await evaluate(`window.xqTest.suggest('best')`));
+  // The engine's worst move: the review run after the game then counts a habit for the Progress chart.
+  await tapMove(await evaluate(`window.xqTest.suggest('worst')`));
   await waitFor('the bot reply', `(() => { const s = window.xqTest.state(); return s.phase === 'player' && s.plies === 2; })()`, 60_000);
   await click('[data-action=resign]');
   const ratingText = await waitFor('the rating change', `document.querySelector('[data-testid=rating-change]')?.textContent`, 30_000);
@@ -250,7 +253,8 @@ async function run(chrome) {
   const progressRating = await evaluate(`document.querySelector('[data-testid=progress-rating]').textContent`);
   if (!/^\d+ ± \d+$/.test(progressRating)) throw new Error(`unexpected rating text: ${progressRating}`);
   const habitWeeks = await evaluate(`document.querySelectorAll('[data-testid=weekly-habits] li').length`);
-  if (habitWeeks < 1) throw new Error('no week of habits although a game was reviewed');
+  if (habitWeeks < 1) throw new Error('no week of habits although games were played');
+  const habitBars = await waitFor('the habit chart with a bar', `document.querySelectorAll('[data-testid=habit-chart] .habit-bar').length`, 60_000);
   await screenshot('13-progress');
   await checkVisibleText('progress');
 
@@ -267,7 +271,36 @@ async function run(chrome) {
   const abandoned = await evaluate(`document.querySelector('[data-testid=history] li').textContent`);
   if (!abandoned.includes('đầu hàng') || !abandoned.includes('điểm')) throw new Error(`abandoned Rated game not saved as a rated resignation: ${abandoned}`);
 
-  // 4. Offline: the service worker serves the shell and the engine from its caches.
+  // 8. A reload during a Rated game does not escape the loss: the next start records the resignation.
+  await call('Page.navigate', { url: isolatedUrl('#/play') });
+  // Play still shows the end of the game left in step 7.
+  await waitFor('the end of the left game', `document.querySelector('[data-testid=game-end] [data-action=new-game]')`, 30_000);
+  await click('[data-testid=game-end] [data-action=new-game]');
+  await waitFor('the setup form', `document.querySelector('[data-action=start]')`, 30_000);
+  await evaluate(`(() => { document.querySelector('select[name=level]').value = '1'; document.querySelector('input[name=mode][value=rated]').checked = true; return true; })()`);
+  await click('[data-action=start]');
+  await waitFor('the rated game', `window.xqTest.state()?.phase === 'player'`, 30_000);
+  await tapMove(await evaluate(`window.xqTest.suggest('best')`));
+  await waitFor('the bot reply', `(() => { const s = window.xqTest.state(); return s.phase === 'player' && s.plies === 2; })()`, 60_000);
+  await call('Page.reload', { ignoreCache: false });
+  await waitFor('the app after the reload', `document.querySelector('.bottom-nav .nav-item') && document.querySelector('main .page-view')`, 30_000);
+  await evaluate(`(() => { location.hash = '#/'; return true; })()`);
+  const recovered = await waitFor('the recovered game notice', `document.querySelector('[data-testid=recovered-game]')?.textContent`, 30_000);
+  if (!recovered.includes('đầu hàng') || !recovered.includes('→')) throw new Error(`unexpected recovery notice: ${recovered}`);
+  await checkVisibleText('recovered game notice');
+  await call('Page.navigate', { url: isolatedUrl('#/history') });
+  await waitFor('the reloaded game in history', `document.querySelectorAll('[data-testid=history] li').length === 4`, 30_000);
+  const reloaded = await evaluate(`document.querySelector('[data-testid=history] li').textContent`);
+  if (!reloaded.includes('đầu hàng') || !reloaded.includes('điểm')) throw new Error(`reloaded Rated game not saved as a rated resignation: ${reloaded}`);
+
+  // 9. Credits: the puzzle sources and their MIT notice ship with the app and Settings links to them.
+  await call('Page.navigate', { url: isolatedUrl('#/settings') });
+  const sourcesHref = await waitFor('the credits', `document.querySelector('[data-testid=credits] a[href="data/puzzle-sources.txt"]')?.getAttribute('href')`, 10_000);
+  const sources = await evaluate(`fetch(${JSON.stringify(sourcesHref)}).then((r) => r.ok ? r.text() : '')`);
+  if (!sources.includes('MIT License') || !sources.includes('CC0')) throw new Error('the shipped puzzle sources lack the license notices');
+  await checkVisibleText('settings');
+
+  // 10. Offline: the service worker serves the shell and the engine from its caches.
   await call('Network.enable');
   await call('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await call('Page.navigate', { url: isolatedUrl('#/play') });
@@ -289,8 +322,9 @@ async function run(chrome) {
         review: { gradedMoves: reviewCount, mistakes: reviewStops, firstMoveNotes: firstMove },
         puzzle: { id: puzzleId, wrongMove: wrongText, rating: puzzleRating },
         lesson: lessonCorrect,
-        progress: { rating: progressRating, chart, habitWeeks },
+        progress: { rating: progressRating, chart, habitWeeks, habitBars },
         abandonedRatedGame: abandoned,
+        reloadedRatedGame: { notice: recovered, history: reloaded },
         timings: {
           engineLoadMs: timings.engineLoadMs,
           engineLoadAfterReloadMs: timings.engineLoadAfterReloadMs,

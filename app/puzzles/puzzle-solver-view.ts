@@ -9,6 +9,7 @@ import { routeHash } from '../router.js';
 import { savePuzzleAttempt } from '../storage/database.js';
 import type { PuzzleAttempt } from '../storage/storage-schema.js';
 import { h } from '../ui/dom.js';
+import { errorText } from '../ui/error-text.js';
 import { SIDE_LABEL, signedDelta } from '../ui/vietnamese-labels.js';
 import { DIFFICULTY_LABEL, puzzleHints, THEME_LABEL } from './puzzle-hints.js';
 import { attemptOutcome, checkPuzzleMove, wrongMoveFeedback, type WrongMoveFeedback } from './puzzle-run.js';
@@ -47,11 +48,11 @@ function attribution(puzzle: Puzzle): HTMLElement {
   return h('p', { class: 'muted small' }, source.kind === 'composed' ? 'Thế cờ soạn riêng cho ứng dụng.' : 'Thế cờ lấy từ ván máy tự chơi.', ' Lời giải đã được máy kiểm tra.');
 }
 
-/** Renders the solver into `root`; `next` is the link target after a solve. Returns the cleanup. */
-export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { href: string; label: string } | null): () => void {
+/** Renders the solver into `root`; `next` is the link target after a solve. Once `signal` aborts (the player left), the solver starts no new save, timer or search; a save already started completes. Returns the cleanup. */
+export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { href: string; label: string } | null, signal: AbortSignal): () => void {
   const run: PuzzleRun = { puzzle, game: createGame(puzzle.fen), step: 0, phase: 'player', wrongMoves: 0, hintsUsed: 0, hintLevel: 0, feedback: null, attempt: null, saveError: null };
   current = run;
-  let alive = true;
+  const alive = (): boolean => !signal.aborted;
   const attemptId = `${Date.now().toString(36)}-${crypto.getRandomValues(new Uint32Array(1))[0]?.toString(36) ?? '0'}`;
   const started = new Date().toISOString();
   const side = run.game.sideToMove;
@@ -59,6 +60,7 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
   let decided = false;
 
   const save = (): void => {
+    if (!alive()) return;
     decided = true;
     const attempt: PuzzleAttempt = {
       id: attemptId,
@@ -77,10 +79,10 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
           run.saveError = null;
         },
         (error: unknown) => {
-          run.saveError = `Không lưu được kết quả: ${error instanceof Error ? error.message : String(error)}`;
+          run.saveError = errorText(error, 'Không lưu được kết quả bài này.');
         },
       )
-      .then(() => alive && update());
+      .then(() => alive() && update());
   };
 
   const board = createBoardView();
@@ -112,11 +114,11 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
   };
 
   const refute = async (after: Game, move: string): Promise<void> => {
-    if (engineStatus().state !== 'ready') return;
+    if (engineStatus().state !== 'ready' || !alive()) return;
     try {
       const { engine } = await whenEngineReady();
       const line = (await engine.analyse(after.fen, { depth: REFUTATION_DEPTH, multipv: 1 })).lines[0];
-      if (!alive || run.game !== after || !line?.move) return;
+      if (!alive() || run.game !== after || !line?.move) return;
       run.feedback = wrongMoveFeedback(puzzle, after, move, { move: line.move, mate: line.mate });
       update();
     } catch (error) {
@@ -125,7 +127,7 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
   };
 
   const onMove = (uci: string): void => {
-    if (run.phase !== 'player') return;
+    if (run.phase !== 'player' || !alive()) return;
     const check = checkPuzzleMove(puzzle, run.game, run.step, uci);
     run.game = playMove(run.game, uci);
     if (check.kind === 'wrong') {
@@ -148,7 +150,7 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
     update();
     const reply = check.reply;
     setTimeout(() => {
-      if (!alive || run.phase !== 'reply') return;
+      if (!alive() || run.phase !== 'reply') return;
       run.game = playMove(run.game, reply);
       run.step += 2;
       run.phase = 'player';
@@ -189,7 +191,6 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
   update();
 
   return () => {
-    alive = false;
     if (current === run) current = null;
   };
 }

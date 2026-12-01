@@ -3,6 +3,7 @@
 import { suggestBotLevel } from '../../src/rating/glicko2.js';
 import type { Page } from '../router.js';
 import { routeHash } from '../router.js';
+import { takeRecoveryNotice } from '../play/rated-game-recovery.js';
 import { listGames, loadRating } from '../storage/database.js';
 import { h } from '../ui/dom.js';
 
@@ -10,10 +11,13 @@ export const homePage: Page = {
   route: '',
   title: 'Trang chủ',
   nav: { label: 'Trang chủ', icon: '⌂', order: 0 },
-  async render(root) {
+  async render(root, { signal }) {
     const [rating, games] = await Promise.all([loadRating(), listGames()]);
+    if (signal.aborted) return; // keeps the one-time notice for the next visit
     const level = suggestBotLevel(rating.rating);
     const provisional = rating.rd > 150;
+    const recovered = takeRecoveryNotice();
+    if (recovered) root.append(h('section', { class: 'card notice', role: 'status', 'data-testid': 'recovered-game' }, h('p', {}, recovered)));
     root.append(
       h(
         'section',

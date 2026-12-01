@@ -1,20 +1,25 @@
 // One game against the bot: the turn loop, Learn-mode coaching, the end of the game, the rating update and saving.
 //
 // The session lives in module scope, so leaving the Play page and coming back resumes the game. The view subscribes with onSessionChange and renders from the session's fields. Every async step checks that its session is still the current one and that the game has not moved on, so a new game or a take-back never receives a stale engine answer.
+//
+// A Rated game is written to storage after each move once the player has moved, so a reload or a closed tab still counts it (rated-game-recovery.ts). At the end every game stores its habit counts for the Progress page: a Learn game from the reviews made during play, a Rated game from the game review run in the background after the result is saved.
 
 import type { Side } from '../../src/board/board-types.js';
 import { mulberry32 } from '../../src/board/rules-oracle.js';
 import { botLevel, type BotLevel, type BotLevelId } from '../../src/bot/bot-levels.js';
 import { playBotMove } from '../../src/bot/choose-bot-move.js';
-import { buildCoachSheet, explainMoveReview, explainPosition, reviewMove } from '../../src/coach/index.js';
+import { buildCoachSheet, explainMoveReview, explainPosition, reviewMove, type MoveReview } from '../../src/coach/index.js';
 import { createGame, playMove, resign, undo, type Game } from '../../src/game/game-record.js';
 import { updateFromBotGame } from '../../src/rating/glicko2.js';
 import type { Analysis } from '../engine/engine-service.js';
 import { timings } from '../engine/timings.js';
-import { loadRating, saveFinishedGame } from '../storage/database.js';
+import { habitCounts, storeGameHabits } from '../progress/game-habits.js';
+import { loadRating, saveFinishedGame, saveRatedGameInProgress } from '../storage/database.js';
 import type { GameMode, RatingEntry, StoredGame } from '../storage/storage-schema.js';
+import { errorText } from '../ui/error-text.js';
 import { outcomeFor, outcomeScore, resultSentence } from '../ui/vietnamese-labels.js';
 import { LEARN_SEARCH, moveFeedback, threatWarning, type MoveFeedback, type ThreatWarning } from './learn-coach.js';
+import { holdRatedGameLock } from './rated-game-recovery.js';
 
 export interface GameSetup {
   readonly side: Side;
@@ -76,6 +81,7 @@ function randomUint32(): number {
 
 /** Leaves the current game without saving it. */
 export function abandonSession(): void {
+  flow?.release();
   flow = null;
   changed();
 }
@@ -155,11 +161,35 @@ export function retryAfterError(): void {
 }
 
 class SessionFlow {
+  private readonly started = new Date().toISOString();
+  /** Learn mode: the review of the player's move at each ply index, for the habit counts at the end. */
+  private readonly reviews: (MoveReview | undefined)[] = [];
+  /** Rated mode: the lock that marks this game as alive (see rated-game-recovery.ts), once the player has moved. */
+  private lock: ReturnType<typeof holdRatedGameLock> | null = null;
+  /** Rated mode: the last write of the in-progress marker; the final save waits for it. */
+  private markerSaved: Promise<void> = Promise.resolve();
+
   constructor(
     readonly session: Session,
     private readonly analysis: Analysis,
     private readonly rng: () => number,
   ) {}
+
+  release(): void {
+    this.lock?.release();
+  }
+
+  /** Rated mode, once the player has moved: writes the game so far, so a reload still counts it. */
+  private saveProgress(): void {
+    const { session } = this;
+    if (session.mode !== 'rated' || !session.game.plies.some((ply) => ply.side === session.side)) return;
+    const marker = { id: session.id, date: this.started, side: session.side, level: session.level.id, moves: session.game.plies.map((ply) => ply.move) };
+    const lock = (this.lock ??= holdRatedGameLock(session.id));
+    this.markerSaved = this.markerSaved
+      .then(() => lock.ready)
+      .then(() => saveRatedGameInProgress(marker))
+      .catch((error: unknown) => console.error('Saving the Rated game in progress failed', error));
+  }
 
   /** True while `game` is still the session's position and the session is still current. */
   private live(game: Game): boolean {
@@ -174,6 +204,7 @@ class SessionFlow {
 
   nextTurn(): void {
     const { session } = this;
+    this.saveProgress();
     if (session.game.status.result !== 'ongoing') {
       void this.finish();
       return;
@@ -224,8 +255,9 @@ class SessionFlow {
     const started = performance.now();
     try {
       const { oracle, engine } = this.analysis;
-      const review = await reviewMove(before.fen, uci, { oracle, engine, ...LEARN_SEARCH });
+      const review = await reviewMove(before.fen, uci, { oracle, engine, game: before, ...LEARN_SEARCH });
       if (!this.live(game)) return;
+      this.reviews[before.plies.length] = review;
       timings.learnReviewMs.push(Math.round(performance.now() - started));
       const feedback = moveFeedback(review, explainMoveReview(review));
       session.feedback = feedback;
@@ -238,6 +270,7 @@ class SessionFlow {
     } catch (error) {
       if (!this.live(game)) return;
       console.warn('Move review failed', error);
+      this.reviews[before.plies.length] = undefined;
       session.feedback = { kind: 'quiet', text: 'Thầy chưa xem được nước này.', squares: [] };
     }
     this.nextTurn();
@@ -272,10 +305,10 @@ class SessionFlow {
     const started = performance.now();
     let move: string;
     try {
-      move = await playBotMove(this.analysis.engine, game.fen, session.level, this.rng);
+      move = await playBotMove(this.analysis.engine, game, session.level, this.rng);
     } catch (error) {
       if (!this.live(game)) return;
-      this.fail(`Máy không đi được: ${error instanceof Error ? error.message : String(error)}`, () => void this.botTurn());
+      this.fail(errorText(error, 'Máy chưa đi được nước này. Hãy bấm Thử lại.'), () => void this.botTurn());
       return;
     }
     if (!this.live(game)) return;
@@ -301,17 +334,22 @@ class SessionFlow {
     session.end = { sentence: resultSentence(result, reason, session.side), saved: false };
     changed();
 
+    const plies = session.game.plies;
+    // Learn mode: the reviews of the moves still in the game (a take-back replaced the review at its ply).
+    const learnReviews = this.reviews.flatMap((review, index) => (review && plies[index]?.move === review.move ? [review] : []));
     const stored: StoredGame = {
       id: session.id,
       date: new Date().toISOString(),
       side: session.side,
       level: session.level.id,
       mode: session.mode,
-      moves: session.game.plies.map((ply) => ply.move),
+      moves: plies.map((ply) => ply.move),
       result,
       reason,
+      ...(session.mode === 'learn' ? { habits: habitCounts(learnReviews) } : {}),
     };
     try {
+      await this.markerSaved;
       if (session.mode === 'rated') {
         const before = await loadRating();
         const after = updateFromBotGame(before, session.level, outcomeScore(outcomeFor(result, session.side)));
@@ -324,9 +362,12 @@ class SessionFlow {
         session.end = { ...session.end, saved: true };
       }
     } catch (error) {
-      this.fail(`Không lưu được ván: ${error instanceof Error ? error.message : String(error)}`, () => void this.finish());
+      this.fail(errorText(error, 'Không lưu được ván cờ. Hãy bấm Thử lại.'), () => void this.finish());
       return;
     }
+    this.release();
     if (flow === this) changed();
+    // Rated games: the habit counts come from the game review, run after the result is saved. If the page closes first, Progress or the game's Review computes them later.
+    if (session.mode === 'rated') storeGameHabits(stored, this.analysis).catch((error: unknown) => console.error('Reviewing the Rated game failed', error));
   }
 }

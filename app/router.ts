@@ -2,6 +2,8 @@
 //
 // A page is one module exporting a Page. main.ts registers every page in one list; the nav bar shows the pages that have a `nav` entry, ordered by `nav.order`.
 
+import { errorText } from './ui/error-text.js';
+
 export interface Route {
   /** First path segment: "" for home, "play", "review", ... */
   readonly name: string;
@@ -11,7 +13,7 @@ export interface Route {
 
 export interface PageContext {
   readonly params: readonly string[];
-  /** Becomes true once the user leaves the page; async work should stop updating the DOM then. */
+  /** Aborts once the user leaves the page. Writes to the page's container after that land in a detached node; work with side effects (saving, timers, engine searches) must check it. */
   readonly signal: AbortSignal;
 }
 
@@ -24,7 +26,7 @@ export interface Page {
   readonly nav?: { readonly label: string; readonly icon: string; readonly order: number };
   /** For a page without a nav entry: the route whose nav entry is marked current while it shows (history and review sit under Progress). */
   readonly navParent?: string;
-  /** Fills `root`. Runs again on every visit; may return a cleanup run when the user leaves. */
+  /** Fills `root`, a fresh container for this visit that is detached when the user leaves. Runs again on every visit; may return a cleanup run when the user leaves. */
   render(root: HTMLElement, context: PageContext): void | (() => void) | Promise<void | (() => void)>;
 }
 
@@ -69,22 +71,50 @@ export function setLeaveGuard(guard: LeaveGuard): () => void {
   };
 }
 
-/** Starts routing: renders the page for the current hash into `root` and again on every hash change. */
+/** History entry state the router keeps: the entry's position, so a cancelled Back can return to the page still on screen. */
+interface EntryState {
+  readonly routerIndex: number;
+}
+
+function entryIndex(state: unknown): number | null {
+  const index = (state as Partial<EntryState> | null)?.routerIndex;
+  return typeof index === 'number' ? index : null;
+}
+
+/**
+ * Starts routing: renders the page for the current hash into `root` and again on every hash change.
+ *
+ * Every navigation renders into a fresh container that replaces the previous one, so a page that is still awaiting storage or a fetch when the user leaves writes into a detached node, never into the next page. Pages still check `signal` before work with side effects, such as saving.
+ */
 export function startRouter(pages: readonly Page[], root: HTMLElement, onNavigate: (route: Route, page: Page) => void): void {
   let controller: AbortController | null = null;
   let cleanup: (() => void) | void = undefined;
   let shownUrl = location.href;
+  // Entries the router has shown carry their index; a new entry (a link tap) has none until it is shown.
+  let shownIndex = entryIndex(history.state) ?? 0;
+  if (entryIndex(history.state) === null) history.replaceState({ ...(history.state as object | null), routerIndex: shownIndex }, '');
+
+  /** Puts the browser back on the entry of the page on screen after the leave guard said no. */
+  const restoreShownEntry = (): void => {
+    const target = entryIndex(history.state);
+    if (target === null) history.back(); // a new entry was pushed on top of the shown one
+    else if (target !== shownIndex) history.go(shownIndex - target); // Back or Forward over one or more entries
+  };
 
   const show = async (): Promise<void> => {
     const target = location.href;
+    // Returning to the page on screen (after a cancelled navigation) renders nothing.
+    if (target === shownUrl && controller) return;
     if (leaveGuard) {
       if (!(await leaveGuard())) {
-        history.replaceState(history.state, '', shownUrl);
+        if (location.href === target) restoreShownEntry();
         return;
       }
       if (location.href !== target) return; // a newer navigation renders instead
     }
     shownUrl = target;
+    shownIndex = entryIndex(history.state) ?? shownIndex + 1;
+    if (entryIndex(history.state) === null) history.replaceState({ ...(history.state as object | null), routerIndex: shownIndex }, '');
     controller?.abort();
     if (cleanup) cleanup();
     cleanup = undefined;
@@ -93,11 +123,13 @@ export function startRouter(pages: readonly Page[], root: HTMLElement, onNavigat
     const route = parseHash(location.hash);
     const page = findPage(pages, route);
     if (!page) return;
-    root.replaceChildren();
+    const container = document.createElement('div');
+    container.className = 'page-view';
+    root.replaceChildren(container);
     document.title = page.route === '' ? 'Học cờ tướng' : `${page.title} · Học cờ tướng`;
     onNavigate(route, page);
     try {
-      const result = await page.render(root, { params: route.params, signal: current.signal });
+      const result = await page.render(container, { params: route.params, signal: current.signal });
       if (current.signal.aborted) {
         if (result) result();
       } else {
@@ -105,11 +137,10 @@ export function startRouter(pages: readonly Page[], root: HTMLElement, onNavigat
       }
     } catch (error) {
       if (current.signal.aborted) return;
-      console.error(error);
       const message = document.createElement('p');
       message.className = 'error';
-      message.textContent = `Có lỗi khi mở trang: ${error instanceof Error ? error.message : String(error)}`;
-      root.append(message);
+      message.textContent = errorText(error, 'Không mở được trang này. Hãy tải lại trang.');
+      container.append(message);
     }
   };
   window.addEventListener('hashchange', () => void show());
