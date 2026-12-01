@@ -356,12 +356,14 @@ class SessionFlow {
       reason,
       ...(session.mode === 'learn' && reviewedAll ? { habits: habitCounts(learnReviews) } : {}),
     };
+    let recorded = stored;
     try {
       await this.markerSaved;
       if (session.mode === 'rated') {
-        // The rating is read and updated inside the save's transaction; a game already recorded (by the start-up recovery in another tab) keeps its one rating change.
-        const saved = await saveFinishedGame(stored, rateBotGame(stored));
-        session.end = { ...session.end, ...(saved.ratingChange ? { rating: saved.ratingChange } : {}), saved: true };
+        // The rating is read and updated inside the save's transaction; a game already recorded (by the start-up recovery in another tab) keeps its one rating change, and its stored result is the one shown.
+        recorded = await saveFinishedGame(stored, rateBotGame(stored));
+        const sentence = recorded.result === result && recorded.reason === reason ? session.end.sentence : resultSentence(recorded.result, recorded.reason, session.side);
+        session.end = { ...session.end, sentence, ...(recorded.ratingChange ? { rating: recorded.ratingChange } : {}), saved: true };
       } else {
         await saveFinishedGame(stored);
         session.end = { ...session.end, saved: true };
@@ -376,7 +378,7 @@ class SessionFlow {
     if (session.mode === 'rated') {
       const review = new AbortController();
       backgroundReview = review;
-      storeGameHabits(stored, this.analysis, review.signal).then(
+      storeGameHabits(recorded, this.analysis, review.signal).then(
         () => backgroundReview === review && (backgroundReview = null),
         (error: unknown) => {
           if (!review.signal.aborted) console.error('Reviewing the Rated game failed', error);

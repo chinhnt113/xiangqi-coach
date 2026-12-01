@@ -206,10 +206,11 @@ function renderGame(root: HTMLElement, session: Session, rerender: () => void): 
     abandonSession();
     rerender();
   };
+  const resignButton = h('button', { class: 'button', 'data-action': 'resign', onclick: () => confirm('Bạn chắc muốn đầu hàng?') && resignGame() }, 'Đầu hàng');
   const controls = h(
     'div',
     { class: 'actions' },
-    h('button', { class: 'button', 'data-action': 'resign', onclick: () => confirm('Bạn chắc muốn đầu hàng?') && resignGame() }, 'Đầu hàng'),
+    resignButton,
     h('button', { class: 'button', 'data-action': 'new-game', onclick: newGame }, 'Ván mới'),
   );
   root.append(h('div', { class: 'play-layout' }, h('div', { class: 'board-column' }, info, board.element, status), h('div', { class: 'side-column' }, panels, controls, moves)));
@@ -223,6 +224,8 @@ function renderGame(root: HTMLElement, session: Session, rerender: () => void): 
     board.setInteractive(session.phase === 'player' ? { legalMoves: game.legalMoves, onMove: playerMove } : null);
     status.textContent = game.inCheck && session.phase === 'player' ? 'Bạn đang bị chiếu!' : STATUS_TEXT[session.phase];
     controls.hidden = session.phase === 'over';
+    // A coach stop on a move that already ended the game: "Giữ nước" accepts the result and "Đi lại" takes it back, so resigning has no meaning there.
+    resignButton.hidden = game.status.result !== 'ongoing';
     panels.replaceChildren(...[coachPanel(session), endPanel(session, newGame)].filter((p): p is HTMLElement => p !== null));
     moves.replaceChildren(h('h2', {}, 'Nước đi'), game.plies.length ? moveRows(game) : h('p', { class: 'muted small' }, 'Chưa có nước nào.'));
   };
