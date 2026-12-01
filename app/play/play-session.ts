@@ -1,0 +1,326 @@
+// One game against the bot: the turn loop, Learn-mode coaching, the end of the game, the rating update and saving.
+//
+// The session lives in module scope, so leaving the Play page and coming back resumes the game. The view subscribes with onSessionChange and renders from the session's fields. Every async step checks that its session is still the current one and that the game has not moved on, so a new game or a take-back never receives a stale engine answer.
+
+import type { Side } from '../../src/board/board-types.js';
+import { mulberry32 } from '../../src/board/rules-oracle.js';
+import { botLevel, type BotLevel, type BotLevelId } from '../../src/bot/bot-levels.js';
+import { playBotMove } from '../../src/bot/choose-bot-move.js';
+import { buildCoachSheet, explainMoveReview, explainPosition, reviewMove } from '../../src/coach/index.js';
+import { createGame, playMove, resign, undo, type Game } from '../../src/game/game-record.js';
+import { updateFromBotGame } from '../../src/rating/glicko2.js';
+import type { Analysis } from '../engine/engine-service.js';
+import { timings } from '../engine/timings.js';
+import { loadRating, saveFinishedGame } from '../storage/database.js';
+import type { GameMode, RatingEntry, StoredGame } from '../storage/storage-schema.js';
+import { outcomeFor, outcomeScore, resultSentence } from '../ui/vietnamese-labels.js';
+import { LEARN_SEARCH, moveFeedback, threatWarning, type MoveFeedback, type ThreatWarning } from './learn-coach.js';
+
+export interface GameSetup {
+  readonly side: Side;
+  readonly level: BotLevelId;
+  readonly mode: GameMode;
+  readonly threatWarnings: boolean;
+}
+
+export type Phase = 'player' | 'reviewing' | 'stopped' | 'bot' | 'over' | 'error';
+
+export interface GameEnd {
+  readonly sentence: string;
+  /** Rated games: rating before and after. */
+  readonly rating?: { readonly before: number; readonly after: number };
+  /** False until the game is in storage. */
+  readonly saved: boolean;
+}
+
+export interface Session {
+  readonly id: string;
+  readonly side: Side;
+  readonly level: BotLevel;
+  readonly mode: GameMode;
+  readonly threatWarnings: boolean;
+  game: Game;
+  phase: Phase;
+  /** Feedback on the player's last move (Learn mode). */
+  feedback: MoveFeedback | null;
+  /** The player asked for the reasons of a stopped move. */
+  showReasons: boolean;
+  /** Threat question before the player's move (Learn mode). */
+  threat: ThreatWarning | null;
+  threatRevealed: boolean;
+  /** Coach squares to highlight. */
+  highlights: readonly string[];
+  end: GameEnd | null;
+  error: { readonly message: string; readonly retry: () => void } | null;
+}
+
+let flow: SessionFlow | null = null;
+const listeners = new Set<() => void>();
+
+export function activeSession(): Session | null {
+  return flow?.session ?? null;
+}
+
+export function onSessionChange(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+function changed(): void {
+  for (const listener of listeners) listener();
+}
+
+function randomUint32(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] ?? Date.now();
+}
+
+/** Leaves the current game without saving it. */
+export function abandonSession(): void {
+  flow = null;
+  changed();
+}
+
+export function startSession(setup: GameSetup, analysis: Analysis): void {
+  const session: Session = {
+    id: `${Date.now().toString(36)}-${randomUint32().toString(36)}`,
+    side: setup.side,
+    level: botLevel(setup.level),
+    mode: setup.mode,
+    threatWarnings: setup.mode === 'learn' && setup.threatWarnings,
+    game: createGame(),
+    phase: 'player',
+    feedback: null,
+    showReasons: false,
+    threat: null,
+    threatRevealed: false,
+    highlights: [],
+    end: null,
+    error: null,
+  };
+  flow = new SessionFlow(session, analysis, mulberry32(randomUint32()));
+  flow.nextTurn();
+}
+
+/** The player's move, tapped on the board. */
+export function playerMove(uci: string): void {
+  void flow?.onPlayerMove(uci);
+}
+
+/** Learn mode, after a stopped move: take it back. */
+export function takeBack(): void {
+  flow?.takeBack();
+}
+
+/** Learn mode, after a stopped move: keep it; the bot replies. */
+export function keepMove(): void {
+  flow?.keep();
+}
+
+/** Learn mode, after a stopped move: show every reason and highlight their squares. */
+export function showReasons(): void {
+  const session = flow?.session;
+  if (!session || session.feedback?.kind !== 'stop') return;
+  session.showReasons = true;
+  session.highlights = session.feedback.reasons.filter((n) => n.topic !== 'grade' && n.topic !== 'question').flatMap((n) => n.squares);
+  changed();
+}
+
+export function revealThreat(): void {
+  const session = flow?.session;
+  if (!session?.threat) return;
+  session.threatRevealed = true;
+  session.highlights = session.threat.notes.flatMap((n) => n.squares);
+  changed();
+}
+
+/** Highlights the squares of one note the player tapped. */
+export function highlightSquares(squares: readonly string[]): void {
+  if (!flow) return;
+  flow.session.highlights = squares;
+  changed();
+}
+
+export function resignGame(): void {
+  void flow?.resign();
+}
+
+export function retryAfterError(): void {
+  flow?.session.error?.retry();
+}
+
+class SessionFlow {
+  constructor(
+    readonly session: Session,
+    private readonly analysis: Analysis,
+    private readonly rng: () => number,
+  ) {}
+
+  /** True while `game` is still the session's position and the session is still current. */
+  private live(game: Game): boolean {
+    return flow === this && this.session.game === game;
+  }
+
+  private fail(message: string, retry: () => void): void {
+    this.session.phase = 'error';
+    this.session.error = { message, retry };
+    changed();
+  }
+
+  nextTurn(): void {
+    const { session } = this;
+    if (session.game.status.result !== 'ongoing') {
+      void this.finish();
+      return;
+    }
+    if (session.game.sideToMove === session.side) this.playerTurn();
+    else void this.botTurn();
+  }
+
+  private playerTurn(): void {
+    const { session } = this;
+    session.phase = 'player';
+    session.error = null;
+    changed();
+    if (session.mode !== 'learn') return;
+    // Prefetch the coach sheet of this position: the threat question needs it, and the review of the next move reuses its searches.
+    const game = session.game;
+    const { oracle, engine } = this.analysis;
+    const started = performance.now();
+    buildCoachSheet(game.fen, { oracle, engine, ...LEARN_SEARCH }).then(
+      (coach) => {
+        timings.coachPrefetchMs.push(Math.round(performance.now() - started));
+        if (!this.live(game) || !session.threatWarnings || session.phase !== 'player') return;
+        session.threat = threatWarning(explainPosition(coach, oracle));
+        session.threatRevealed = false;
+        changed();
+      },
+      (error: unknown) => console.warn('Coach prefetch failed', error),
+    );
+  }
+
+  async onPlayerMove(uci: string): Promise<void> {
+    const { session } = this;
+    if (session.phase !== 'player' || session.game.sideToMove !== session.side) return;
+    const before = session.game;
+    session.game = playMove(before, uci);
+    session.threat = null;
+    session.threatRevealed = false;
+    session.highlights = [];
+    session.feedback = null;
+    session.showReasons = false;
+    if (session.mode !== 'learn' || session.game.status.result !== 'ongoing') {
+      this.nextTurn();
+      return;
+    }
+    session.phase = 'reviewing';
+    changed();
+    const game = session.game;
+    const started = performance.now();
+    try {
+      const { oracle, engine } = this.analysis;
+      const review = await reviewMove(before.fen, uci, { oracle, engine, ...LEARN_SEARCH });
+      if (!this.live(game)) return;
+      timings.learnReviewMs.push(Math.round(performance.now() - started));
+      const feedback = moveFeedback(review, explainMoveReview(review));
+      session.feedback = feedback;
+      if (feedback.kind === 'stop') {
+        session.phase = 'stopped';
+        session.highlights = feedback.squares;
+        changed();
+        return;
+      }
+    } catch (error) {
+      if (!this.live(game)) return;
+      console.warn('Move review failed', error);
+      session.feedback = { kind: 'quiet', text: 'Thầy chưa xem được nước này.', squares: [] };
+    }
+    this.nextTurn();
+  }
+
+  takeBack(): void {
+    const { session } = this;
+    if (session.phase !== 'stopped') return;
+    session.game = undo(session.game, 1);
+    session.feedback = null;
+    session.showReasons = false;
+    session.highlights = [];
+    this.nextTurn();
+  }
+
+  keep(): void {
+    const { session } = this;
+    if (session.phase !== 'stopped') return;
+    session.showReasons = false;
+    session.highlights = [];
+    // The stop panel gives way to a quiet line with the grade, so the player still sees what they kept.
+    if (session.feedback?.kind === 'stop') session.feedback = { kind: 'quiet', text: `${session.feedback.grade}. Bạn giữ nước này.`, squares: [] };
+    this.nextTurn();
+  }
+
+  private async botTurn(): Promise<void> {
+    const { session } = this;
+    session.phase = 'bot';
+    session.error = null;
+    changed();
+    const game = session.game;
+    const started = performance.now();
+    let move: string;
+    try {
+      move = await playBotMove(this.analysis.engine, game.fen, session.level, this.rng);
+    } catch (error) {
+      if (!this.live(game)) return;
+      this.fail(`Máy không đi được: ${error instanceof Error ? error.message : String(error)}`, () => void this.botTurn());
+      return;
+    }
+    if (!this.live(game)) return;
+    timings.botMoveMs.push(Math.round(performance.now() - started));
+    session.game = playMove(game, move);
+    this.nextTurn();
+  }
+
+  async resign(): Promise<void> {
+    const { session } = this;
+    if (session.game.status.result !== 'ongoing' || session.phase === 'over') return;
+    session.game = resign(session.game, session.side);
+    await this.finish();
+  }
+
+  private async finish(): Promise<void> {
+    const { session } = this;
+    const { result, reason } = session.game.status;
+    if (result === 'ongoing' || reason === null) return;
+    session.phase = 'over';
+    session.threat = null;
+    session.highlights = [];
+    session.end = { sentence: resultSentence(result, reason, session.side), saved: false };
+    changed();
+
+    const stored: StoredGame = {
+      id: session.id,
+      date: new Date().toISOString(),
+      side: session.side,
+      level: session.level.id,
+      mode: session.mode,
+      moves: session.game.plies.map((ply) => ply.move),
+      result,
+      reason,
+    };
+    try {
+      if (session.mode === 'rated') {
+        const before = await loadRating();
+        const after = updateFromBotGame(before, session.level, outcomeScore(outcomeFor(result, session.side)));
+        const entry: RatingEntry = { date: stored.date, source: 'game', ref: stored.id, before, after };
+        const ratingChange = { before: before.rating, after: after.rating };
+        await saveFinishedGame({ ...stored, ratingChange }, { entry });
+        session.end = { ...session.end, rating: ratingChange, saved: true };
+      } else {
+        await saveFinishedGame(stored);
+        session.end = { ...session.end, saved: true };
+      }
+    } catch (error) {
+      this.fail(`Không lưu được ván: ${error instanceof Error ? error.message : String(error)}`, () => void this.finish());
+      return;
+    }
+    if (flow === this) changed();
+  }
+}

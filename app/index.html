@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Học cờ tướng</title>
+<meta name="description" content="Chơi cờ tướng với máy, có thầy giải thích vì sao từng nước hay hay dở. Miễn phí, chạy cả khi không có mạng.">
+<meta name="theme-color" content="#8b5a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+<script>
+// sw.js caches the app for offline play and adds the COOP/COEP headers the threaded engine needs on hosts that cannot send them (GitHub Pages).
+// Without isolation the page reloads once after the service worker takes control; sessionStorage stops reload loops.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    if (!self.crossOriginIsolated && !sessionStorage.getItem('coiReloaded')) {
+      sessionStorage.setItem('coiReloaded', '1');
+      location.reload();
+    }
+  }, (error) => console.warn('Service worker registration failed', error));
+}
+</script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<noscript>Ứng dụng cần bật JavaScript.</noscript>
+</body>
+</html>
