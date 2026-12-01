@@ -1,14 +1,15 @@
-// Habits per week for the Progress page: how often each mistake reason recurred in the reviewed games of each ISO week (Monday to Sunday, local time).
+// Habits per week for the Progress page: how often each mistake reason recurred in the finished games of each ISO week (Monday to Sunday, local time).
 
 import type { ReasonKind } from '../../src/coach/index.js';
 import type { StoredGame } from '../storage/storage-schema.js';
+import { storedHabits } from './game-habits.js';
 
 export interface WeekHabits {
   /** "2026-W49". */
   readonly key: string;
   /** Monday of the week, local midnight. */
   readonly start: Date;
-  /** Reviewed games that week. */
+  /** Games with habit counts that week. */
   readonly games: number;
   /** Occurrences of each habit, most frequent first. */
   readonly counts: readonly { readonly kind: ReasonKind; readonly count: number }[];
@@ -27,16 +28,17 @@ export function isoWeek(date: Date): { year: number; week: number; monday: Date 
   return { year: thursday.getFullYear(), week, monday };
 }
 
-/** Weeks with at least one reviewed game, newest first. A habit's count is the number of the player's moves that showed it. */
-export function weeklyHabits(games: readonly Pick<StoredGame, 'date' | 'review'>[]): WeekHabits[] {
+/** Weeks with at least one game whose habits are counted, newest first. A habit's count is the number of the player's moves that showed it. Games whose counts are not computed yet are left out. */
+export function weeklyHabits(games: readonly Pick<StoredGame, 'date' | 'review' | 'habits'>[]): WeekHabits[] {
   const weeks = new Map<string, { start: Date; games: number; counts: Map<ReasonKind, number> }>();
   for (const game of games) {
-    if (!game.review) continue;
+    const habits = storedHabits(game);
+    if (!habits) continue;
     const { year, week, monday } = isoWeek(new Date(game.date));
     const key = `${year}-W${String(week).padStart(2, '0')}`;
     const entry = weeks.get(key) ?? { start: monday, games: 0, counts: new Map<ReasonKind, number>() };
     entry.games += 1;
-    for (const habit of game.review.habits) entry.counts.set(habit.kind, (entry.counts.get(habit.kind) ?? 0) + habit.plies.length);
+    for (const { kind, count } of habits) entry.counts.set(kind, (entry.counts.get(kind) ?? 0) + count);
     weeks.set(key, entry);
   }
   return [...weeks.entries()]

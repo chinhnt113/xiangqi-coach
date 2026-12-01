@@ -28,13 +28,14 @@ Out of scope: native apps, accounts and sync, online play against people, LLM ex
 
 ## Status
 
-Done on `main`: rules oracle (ffish), engine adapter for native and WASM Pikafish, five static detectors, engine verdicts on threats, the fact sheet, detector evaluation tooling, and the Vietnamese coaching layer with move and game review ([architecture.md](architecture.md)).
+Done on `main`: rules oracle (ffish), engine adapter for native and WASM Pikafish, five static detectors, engine verdicts on threats, the fact sheet, detector evaluation tooling, and the Vietnamese coaching layer with move and game review ([architecture.md](architecture.md)). The PWA is built on top of them ([app.md](app.md)): play against six bot levels in Learn and Rated mode, game review and history, 253 puzzles, 20 lessons, Glicko-2 rating, a Progress page with rating and habits per week, IndexedDB storage with export and import, offline play. It deploys to GitHub Pages with `scripts/deploy-gh-pages.sh`.
 
-Next: the app on top of `src/coach`: board UI, bots, rating, puzzles, lessons, storage.
+Next: issue #3's remaining acceptance steps (the live deploy and its check), then tuning against real games: grade thresholds, detector precision and recall, bot level ratings.
 
 ## Where things are
 
 - [architecture.md](architecture.md): modules, data flow and the coach API the app calls.
+- [app.md](app.md): the browser app: commands, structure, pages, storage, offline, deploy.
 - [decisions.md](decisions.md): licensing, engine choices, thresholds and why, and the rules learned from bugs.
 - [research-summary.md](research-summary.md): market check, teaching design, audience bands, engine delivery measurements.
 - `README.md`: setup, engine build, labeling and evaluation commands.

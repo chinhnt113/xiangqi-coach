@@ -43,12 +43,12 @@ function isolated(response) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-/** Cache-first: answer from `cacheName`, or fetch, store a copy of a good answer and return it. */
-async function cacheFirst(event, cacheName, key) {
+/** Cache-first: answer from `cacheName`, or fetch, store a copy of a good answer and return it. `bypassHttpCache` fetches past the browser's HTTP cache, so a new cache version never stores a file the HTTP cache kept from the previous deploy. */
+async function cacheFirst(event, cacheName, key, bypassHttpCache = false) {
   const cache = await caches.open(cacheName);
   const hit = await cache.match(key);
   if (hit) return isolated(hit);
-  const response = await fetch(event.request);
+  const response = await fetch(bypassHttpCache ? new Request(event.request, { cache: 'reload' }) : event.request);
   if (response.ok) event.waitUntil(cache.put(key, response.clone()).catch((error) => console.warn('cache put failed', key, error)));
   return isolated(response);
 }
@@ -68,7 +68,8 @@ self.addEventListener('fetch', (event) => {
   } else if (request.method === 'GET' && shellUrls.has(key)) {
     event.respondWith(cacheFirst(event, SHELL_CACHE, key));
   } else if (request.method === 'GET' && engineUrls.has(key)) {
-    event.respondWith(cacheFirst(event, ENGINE_CACHE, key));
+    // GitHub Pages sends max-age=600: without the bypass, an engine file fetched just before a deploy could be stored under the new version next to newer files it does not match.
+    event.respondWith(cacheFirst(event, ENGINE_CACHE, key, true));
   } else {
     event.respondWith(fetch(request).then(isolated));
   }

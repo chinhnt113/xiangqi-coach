@@ -88,10 +88,11 @@ export const puzzlesPage: Page = {
   route: 'puzzles',
   title: 'Bài tập',
   nav: { label: 'Bài tập', icon: '✦', order: 20 },
-  async render(root, { params }) {
+  async render(root, { params, signal }) {
     const id = params[0];
     if (!id) return renderList(root);
     const [puzzles, attempts, rating] = await Promise.all([loadPuzzles(), listPuzzleAttempts(), loadRating()]);
+    if (signal.aborted) return;
     const index = puzzles.findIndex((p) => p.id === id);
     const puzzle = puzzles[index];
     if (!puzzle) {
@@ -102,6 +103,6 @@ export const puzzlesPage: Page = {
     const statuses = puzzleStatuses(attempts);
     statuses.set(puzzle.id, statuses.get(puzzle.id) ?? 'failed'); // the next suggestion skips the puzzle on screen
     const next = suggestPuzzle(puzzles, rating.rating, statuses);
-    return renderPuzzleSolver(root, puzzle, next && next.id !== puzzle.id ? { href: routeHash('puzzles', next.id), label: 'Bài tiếp theo' } : null);
+    return renderPuzzleSolver(root, puzzle, next && next.id !== puzzle.id ? { href: routeHash('puzzles', next.id), label: 'Bài tiếp theo' } : null, signal);
   },
 };

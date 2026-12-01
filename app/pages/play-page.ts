@@ -30,6 +30,7 @@ import { loadRating, loadSettings, saveSettings } from '../storage/database.js';
 import type { GameMode } from '../storage/storage-schema.js';
 import { h } from '../ui/dom.js';
 import { requireEngine } from '../ui/engine-gate.js';
+import { errorText } from '../ui/error-text.js';
 import { MODE_LABEL, SIDE_LABEL, signedDelta } from '../ui/vietnamese-labels.js';
 
 const RATED_LEAVE_TEXT = 'Ván Thi đấu chưa kết thúc. Bỏ ván bây giờ sẽ tính là bạn thua (như đầu hàng) và điểm bị trừ. Bạn có chắc?';
@@ -57,8 +58,9 @@ function segmented<T extends string>(name: string, legend: string, options: read
   );
 }
 
-async function renderSetup(root: HTMLElement, analysis: Analysis, rerender: () => void): Promise<void> {
+async function renderSetup(root: HTMLElement, analysis: Analysis, rerender: () => void, signal: AbortSignal): Promise<void> {
   const [rating, settings] = await Promise.all([loadRating(), loadSettings()]);
+  if (signal.aborted) return;
   const suggested = suggestBotLevel(rating.rating);
   const levelSelect = h(
     'select',
@@ -89,7 +91,7 @@ async function renderSetup(root: HTMLElement, analysis: Analysis, rerender: () =
     event.preventDefault();
     const data = new FormData(form);
     const threatWarnings = threats.checked;
-    if (threatWarnings !== settings.threatWarnings) void saveSettings({ ...settings, threatWarnings }).catch((error: unknown) => console.warn(error));
+    if (threatWarnings !== settings.threatWarnings) void saveSettings({ ...settings, threatWarnings }).catch((error: unknown) => console.error('Saving the settings failed', error));
     startSession(
       {
         side: data.get('side') === 'black' ? 'black' : 'red',
@@ -204,10 +206,11 @@ function renderGame(root: HTMLElement, session: Session, rerender: () => void): 
     abandonSession();
     rerender();
   };
+  const resignButton = h('button', { class: 'button', 'data-action': 'resign', onclick: () => confirm('Bạn chắc muốn đầu hàng?') && resignGame() }, 'Đầu hàng');
   const controls = h(
     'div',
     { class: 'actions' },
-    h('button', { class: 'button', 'data-action': 'resign', onclick: () => confirm('Bạn chắc muốn đầu hàng?') && resignGame() }, 'Đầu hàng'),
+    resignButton,
     h('button', { class: 'button', 'data-action': 'new-game', onclick: newGame }, 'Ván mới'),
   );
   root.append(h('div', { class: 'play-layout' }, h('div', { class: 'board-column' }, info, board.element, status), h('div', { class: 'side-column' }, panels, controls, moves)));
@@ -221,6 +224,8 @@ function renderGame(root: HTMLElement, session: Session, rerender: () => void): 
     board.setInteractive(session.phase === 'player' ? { legalMoves: game.legalMoves, onMove: playerMove } : null);
     status.textContent = game.inCheck && session.phase === 'player' ? 'Bạn đang bị chiếu!' : STATUS_TEXT[session.phase];
     controls.hidden = session.phase === 'over';
+    // A coach stop on a move that already ended the game: "Giữ nước" accepts the result and "Đi lại" takes it back, so resigning has no meaning there.
+    resignButton.hidden = game.status.result !== 'ongoing';
     panels.replaceChildren(...[coachPanel(session), endPanel(session, newGame)].filter((p): p is HTMLElement => p !== null));
     moves.replaceChildren(h('h2', {}, 'Nước đi'), game.plies.length ? moveRows(game) : h('p', { class: 'muted small' }, 'Chưa có nước nào.'));
   };
@@ -237,13 +242,15 @@ export const playPage: Page = {
   async render(root, { signal }) {
     const analysis = await requireEngine(root, signal);
     let cleanup: (() => void) | null = null;
+    // Work that finishes after the player left (a resignation saved on "Ván mới") must not draw the Play page again.
     const rerender = (): void => {
+      if (signal.aborted) return;
       cleanup?.();
       cleanup = null;
       root.replaceChildren();
       const session = activeSession();
       if (session) cleanup = renderGame(root, session, rerender);
-      else void renderSetup(root, analysis, rerender).catch((error: unknown) => root.append(h('p', { class: 'error' }, String(error))));
+      else void renderSetup(root, analysis, rerender, signal).catch((error: unknown) => root.append(h('p', { class: 'error' }, errorText(error, 'Không mở được phần chọn ván mới. Hãy tải lại trang.'))));
     };
     rerender();
     // Leaving the page during a Rated game counts as a resignation once the player confirms; the next page opens after the game is saved.

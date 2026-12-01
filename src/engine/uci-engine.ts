@@ -52,8 +52,25 @@ export function redPov<T extends EngineScore>(score: T, sideToMove: Side): T {
   return flipped;
 }
 
+/** A failed search. The message never contains the FEN, so a UI that shows it by mistake does not print a position; the FEN is kept in `fen` for logs. */
+export class EngineSearchError extends Error {
+  constructor(
+    message: string,
+    readonly fen: string,
+  ) {
+    super(message);
+    this.name = 'EngineSearchError';
+  }
+}
+
+/** The engine's CRITICAL ERROR line without the echoed `position fen ...` command. */
+function refusal(line: string, fen: string): EngineSearchError {
+  const reason = /Reason:\s*(.*)$/.exec(line)?.[1]?.trim() || 'no reason given';
+  return new EngineSearchError(`Pikafish refused the position (CRITICAL ERROR): ${reason}`, fen);
+}
+
 function validate(fen: string, options: AnalyseOptions): void {
-  if (!FEN_PATTERN.test(fen)) throw new Error(`Invalid xiangqi FEN: ${JSON.stringify(fen)}`);
+  if (!FEN_PATTERN.test(fen)) throw new EngineSearchError('Invalid xiangqi FEN', fen);
   const { depth, movetime, multipv } = options;
   if (depth === undefined && movetime === undefined) throw new Error('analyse needs depth or movetime');
   if (depth !== undefined && !(Number.isInteger(depth) && depth >= 1 && depth <= 245)) {
@@ -145,7 +162,7 @@ export class UciEngine {
       // A stopped search still prints `bestmove` later. The next search ignores it because Pikafish finishes the search before applying the next setoption, so that stale bestmove arrives before the next readyok.
       const timer = setTimeout(() => {
         send('stop');
-        finish(new Error(`Search timed out after ${timeoutMs} ms: ${fen}`));
+        finish(new EngineSearchError(`Search timed out after ${timeoutMs} ms`, fen));
       }, timeoutMs);
 
       const startSync = (): void => {
@@ -162,7 +179,7 @@ export class UciEngine {
       ].join(' ');
 
       // Native Pikafish exits right after printing the reason; report the reason, not the exit.
-      this.#onFailure = (error) => finish(rejected === null ? error : new Error(rejected));
+      this.#onFailure = (error) => finish(rejected === null ? error : refusal(rejected, fen));
       this.#onLine = (line) => {
         if (line.includes('CRITICAL ERROR')) {
           rejected ??= line.trim();
@@ -177,13 +194,13 @@ export class UciEngine {
           if (line.trim() !== 'readyok') return;
           // Pikafish prints the error while handling `position`, before readyok, so `go` is never sent.
           if (rejected !== null) {
-            finish(new Error(rejected));
+            finish(refusal(rejected, fen));
             return;
           }
           phase = 'search';
           send(goCommand);
         } else if (line.startsWith('bestmove')) {
-          finish(rejected === null ? null : new Error(rejected), buildResult(fen, table));
+          finish(rejected === null ? null : refusal(rejected, fen), buildResult(fen, table));
         } else {
           const info = parseInfoLine(line);
           if (info) recordDeepest(table, info);

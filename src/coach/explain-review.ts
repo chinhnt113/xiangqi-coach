@@ -1,6 +1,7 @@
 // Vietnamese notes for reviewed moves and a whole game. Each mistake gets its engine-checked reason and the question a player should ask before moving, so the review trains a habit instead of handing over one better move.
 
 import { parseFen } from '../board/parse-fen.js';
+import type { GameEndReason } from '../game/game-status.js';
 import { claimSquares } from './capture-claims.js';
 import { moveSquares, note, pawnsAbout, vietnameseNumber, type CoachNote } from './coach-note.js';
 import { attackerPhrase, LINE_PLIES, targetName } from './explain-capture-notes.js';
@@ -25,7 +26,18 @@ export const HABITS: Readonly<Record<ReasonKind, { readonly name: string; readon
   missed_capture: { name: 'bỏ lỡ quân ăn được', question: 'Quân nào của đối phương đang không được bảo vệ?' },
   fell_into_trap: { name: 'ăn quân mắc bẫy', question: 'Ăn xong thì đối phương đáp lại thế nào?' },
   loses_material: { name: 'để mất quân sau nước đi', question: 'Đi nước này xong, quân nào của mình bị bắt?' },
+  ends_game: { name: 'kết thúc ván khi còn đánh tiếp được', question: 'Nước này có lặp lại thế cờ, chiếu mãi hay đủ 60 nước không ăn quân không?' },
   positional: { name: 'nước đi thiếu mục đích', question: 'Nước này làm quân nào của mình hoạt động tốt hơn?' },
+};
+
+/** Why a move that ended the game was bad, per end reason. Only a draw or a loss reaches here; the mover cannot lose by mate or resignation with their own move. */
+const ENDS_GAME_TEXT: Readonly<Record<GameEndReason, string>> = {
+  repetition: 'Nước này lặp lại thế cờ lần thứ ba nên ván hòa, trong khi bạn còn đánh tiếp được tốt hơn.',
+  perpetual_check: 'Nước này là lần chiếu mãi thứ ba: theo luật, bên chiếu mãi bị xử thua.',
+  sixty_move_rule: 'Nước này đủ 60 nước không ăn quân nên ván hòa, trong khi bạn còn đánh tiếp được tốt hơn.',
+  checkmate: 'Nước này kết thúc ván cờ.',
+  no_legal_moves: 'Nước này kết thúc ván cờ.',
+  resignation: 'Nước này kết thúc ván cờ.',
 };
 
 function reasonNote(review: MoveReview, reason: ReviewReason): CoachNote {
@@ -44,6 +56,8 @@ function reasonNote(review: MoveReview, reason: ReviewReason): CoachNote {
       return note(reason.kind, `Bạn bỏ lỡ: ${moveToVietnamese(board, reason.claim.move)} ăn được ${targetName(reason.claim)}, engine đã xác nhận.`, claimSquares(reason.claim));
     case 'loses_material':
       return note(reason.kind, `Sau nước này, biến của engine là ${line(reason.line)}: bạn mất ${vietnameseNumber(reason.amount)} điểm quân.`, moveSquares(review.move));
+    case 'ends_game':
+      return note(reason.kind, ENDS_GAME_TEXT[reason.reason], moveSquares(review.move));
     case 'positional': {
       // A goals sentence that measured nothing teaches nothing here; leave it out.
       const said = (goals: MoveReview['best']['goals'], who: string): string => {

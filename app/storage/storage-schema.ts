@@ -4,10 +4,11 @@
 
 import type { Side } from '../../src/board/board-types.js';
 import { BOT_LEVELS, type BotLevelId } from '../../src/bot/bot-levels.js';
-import type { GameReview } from '../../src/coach/index.js';
+import { HABITS, type GameReview, type ReasonKind } from '../../src/coach/index.js';
 import { createGame, playMoves } from '../../src/game/game-record.js';
 import type { GameEndReason, GameResult } from '../../src/game/game-status.js';
 import type { GlickoRating } from '../../src/rating/glicko2.js';
+import { PlayerError } from '../ui/error-text.js';
 
 export type GameMode = 'learn' | 'rated';
 
@@ -36,6 +37,26 @@ export interface StoredGame {
   readonly ratingChange?: { readonly before: number; readonly after: number };
   /** Review of the player's moves, computed on first open and kept. Never imported from a file. */
   readonly review?: GameReview;
+  /** How many of the player's moves showed each mistake reason. Learn games store it at the end from the reviews made during play; Rated games once the review after the game is done. Absent until computed. */
+  readonly habits?: readonly HabitCount[];
+}
+
+export interface HabitCount {
+  readonly kind: ReasonKind;
+  readonly count: number;
+}
+
+/**
+ * A Rated game in progress, written after each move once the player has moved. Finding one at start-up means the page was closed or reloaded mid-game: the game is then recorded as the player's resignation (or with its real result when the last move ended it).
+ */
+export interface RatedGameInProgress {
+  readonly id: string;
+  /** ISO 8601 time the game started. */
+  readonly date: string;
+  readonly side: Side;
+  readonly level: BotLevelId;
+  /** UCI moves so far, from the standard start. */
+  readonly moves: readonly string[];
 }
 
 /** One rating update. Puzzles add entries with source 'puzzle'. */
@@ -92,6 +113,7 @@ export interface Backup {
 }
 
 const RESULTS = ['red_wins', 'black_wins', 'draw'] as const;
+const REASON_KINDS = Object.keys(HABITS) as ReasonKind[];
 const REASONS = ['checkmate', 'no_legal_moves', 'perpetual_check', 'repetition', 'sixty_move_rule', 'resignation'] as const;
 const LEVEL_IDS = BOT_LEVELS.map((level) => level.id);
 const MAX_GAMES = 10_000;
@@ -210,16 +232,29 @@ function unique<T>(items: readonly T[], key: (item: T) => string, path: string):
   return items;
 }
 
-/** A stored game, checked by replaying its moves. The review cache is dropped: it is recomputed on demand. */
-export function validateGame(value: unknown, path = 'game'): StoredGame {
-  const o = object(value, path);
-  const moves = array(o.moves, `${path}.moves`, MAX_MOVES).map((move, i) => string(move, `${path}.moves[${i}]`));
-  const startFen = o.startFen === undefined ? undefined : string(o.startFen, `${path}.startFen`);
+function validateHabits(value: unknown, path: string): HabitCount[] {
+  const habits = array(value, path, REASON_KINDS.length).map((item, i) => {
+    const o = object(item, `${path}[${i}]`);
+    return { kind: oneOf(o.kind, REASON_KINDS, `${path}[${i}].kind`), count: integer(o.count, `${path}[${i}].count`, 1, MAX_MOVES) };
+  });
+  return [...unique(habits, (habit) => habit.kind, path)];
+}
+
+function validateMoves(value: unknown, path: string, startFen?: string): string[] {
+  const moves = array(value, path, MAX_MOVES).map((move, i) => string(move, `${path}[${i}]`));
   try {
     playMoves(createGame(startFen), moves);
   } catch {
-    fail(`${path}.moves`, 'có nước đi không hợp lệ');
+    fail(path, 'có nước đi không hợp lệ');
   }
+  return moves;
+}
+
+/** A stored game, checked by replaying its moves. The review cache is dropped: it is recomputed on demand. Habit counts are kept. */
+export function validateGame(value: unknown, path = 'game'): StoredGame {
+  const o = object(value, path);
+  const startFen = o.startFen === undefined ? undefined : string(o.startFen, `${path}.startFen`);
+  const moves = validateMoves(o.moves, `${path}.moves`, startFen);
   const game: StoredGame = {
     id: string(o.id, `${path}.id`),
     date: isoDate(o.date, `${path}.date`),
@@ -231,7 +266,23 @@ export function validateGame(value: unknown, path = 'game'): StoredGame {
     result: oneOf(o.result, RESULTS, `${path}.result`),
     reason: oneOf(o.reason, REASONS, `${path}.reason`),
   };
-  return o.ratingChange === undefined ? game : { ...game, ratingChange: ratingChange(o.ratingChange, `${path}.ratingChange`) };
+  return {
+    ...game,
+    ...(o.ratingChange === undefined ? {} : { ratingChange: ratingChange(o.ratingChange, `${path}.ratingChange`) }),
+    ...(o.habits === undefined ? {} : { habits: validateHabits(o.habits, `${path}.habits`) }),
+  };
+}
+
+/** The stored marker of a Rated game in progress, checked by replaying its moves. */
+export function validateRatedGameInProgress(value: unknown, path = 'ratedGameInProgress'): RatedGameInProgress {
+  const o = object(value, path);
+  return {
+    id: string(o.id, `${path}.id`),
+    date: isoDate(o.date, `${path}.date`),
+    side: oneOf(o.side, ['red', 'black'] as const, `${path}.side`),
+    level: oneOf(o.level, LEVEL_IDS, `${path}.level`),
+    moves: validateMoves(o.moves, `${path}.moves`),
+  };
 }
 
 /** Parses and validates a backup file's text. Version 1 files (before puzzles and lessons) load with no attempts and no progress. Throws an Error with a Vietnamese message naming the first problem. */
@@ -240,7 +291,7 @@ export function validateBackup(text: string): Backup {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error('Tệp không phải JSON hợp lệ.');
+    throw new PlayerError('Tệp không phải JSON hợp lệ.');
   }
   try {
     const o = object(data, 'tệp');
@@ -263,7 +314,7 @@ export function validateBackup(text: string): Backup {
       settings: validateSettings(o.settings),
     };
   } catch (error) {
-    if (error instanceof BackupError) throw new Error(`Tệp sao lưu không hợp lệ (${error.message}).`);
+    if (error instanceof BackupError) throw new PlayerError(`Tệp sao lưu không hợp lệ (${error.message}).`);
     throw error;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeBackup, validateBackup, type LessonProgress, type PuzzleAttempt, type StoredGame } from '../../app/storage/storage-schema.js';
+import { makeBackup, validateBackup, validateRatedGameInProgress, type LessonProgress, type PuzzleAttempt, type StoredGame } from '../../app/storage/storage-schema.js';
 import { DEFAULT_RATING } from '../../src/rating/glicko2.js';
 
 const game: StoredGame = {
@@ -61,6 +61,11 @@ describe('validateBackup', () => {
     expect(parsed.lessonProgress).toEqual([]);
   });
 
+  it('keeps valid habit counts', () => {
+    const habits = [{ kind: 'ignored_threat', count: 2 }, { kind: 'ends_game', count: 1 }];
+    expect(validateBackup(backup({ games: [{ ...game, habits }] })).games[0]?.habits).toEqual(habits);
+  });
+
   it('drops a stored review instead of trusting it', () => {
     const parsed = validateBackup(backup({ games: [{ ...game, review: { reviews: 'junk' } }] }));
     expect(parsed.games[0]).not.toHaveProperty('review');
@@ -84,7 +89,21 @@ describe('validateBackup', () => {
     ['a NaN rating', backup({ rating: { rating: 'x', rd: 50, volatility: 0.06 } }), 'rating.rating'],
     ['a bad date', backup({ exportedAt: 'yesterday' }), 'exportedAt'],
     ['missing settings', backup({ settings: null }), 'settings'],
+    ['an unknown habit', backup({ games: [{ ...game, habits: [{ kind: 'sleepy', count: 1 }] }] }), 'games[0].habits[0].kind'],
+    ['a zero habit count', backup({ games: [{ ...game, habits: [{ kind: 'positional', count: 0 }] }] }), 'games[0].habits[0].count'],
   ])('rejects %s', (_name, text, problem) => {
     expect(() => validateBackup(text)).toThrow(problem);
+  });
+});
+
+describe('validateRatedGameInProgress', () => {
+  const marker = { id: 'g2', date: '2026-12-01T12:00:00.000Z', side: 'black', level: 3, moves: ['h2e2', 'h9g7'] };
+
+  it('accepts a marker whose moves replay', () => {
+    expect(validateRatedGameInProgress(marker)).toEqual(marker);
+  });
+
+  it('rejects a marker with an illegal move', () => {
+    expect(() => validateRatedGameInProgress({ ...marker, moves: ['h2e2', 'h2e2'] })).toThrow('moves');
   });
 });

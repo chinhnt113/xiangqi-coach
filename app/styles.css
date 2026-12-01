@@ -66,6 +66,12 @@ p { margin: 6px 0; }
 .icon-link { display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 1.4rem; color: var(--text); text-decoration: none; border-radius: 50%; }
 
 .page { max-width: 1040px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+/* Storage upgrade waiting for another tab. */
+.notice-banner { margin: 0; padding: 8px 12px; background: var(--warn); color: #fff; text-align: center; }
+.notice-banner.recovered { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--accent-text); }
+.notice-banner.recovered[hidden] { display: none; }
+/* The router's per-visit container; its children lay out as children of .page. */
+.page-view { display: contents; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
 
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; overflow-x: auto; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
@@ -188,3 +194,17 @@ select { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px s
 .point-game, .legend-game { fill: var(--accent); color: var(--accent); }
 .point-puzzle, .legend-puzzle { fill: var(--good); color: var(--good); }
 .home-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.habit-chart { width: 100%; height: auto; display: block; }
+.chart-label-x { text-anchor: middle; }
+.habit-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0 0; padding: 0; list-style: none; color: var(--muted); }
+.habit-legend li { display: flex; align-items: center; gap: 6px; }
+.habit-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
+.habit-allows_mate { fill: #c62828; color: #c62828; }
+.habit-missed_mate { fill: #6a1b9a; color: #6a1b9a; }
+.habit-ignored_threat { fill: #ef6c00; color: #ef6c00; }
+.habit-loses_material { fill: #ad1457; color: #ad1457; }
+.habit-fell_into_trap { fill: #00838f; color: #00838f; }
+.habit-missed_capture { fill: #2e7d32; color: #2e7d32; }
+.habit-ends_game { fill: #5d4037; color: #5d4037; }
+.habit-positional { fill: #78909c; color: #78909c; }
+.credits { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }

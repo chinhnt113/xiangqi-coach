@@ -4,7 +4,7 @@ import { chooseBotMove, playBotMove, type BotEngine } from '../../src/bot/choose
 import { mulberry32 } from '../../src/board/rules-oracle.js';
 import { createNativeTransport } from '../../src/engine/native-transport.js';
 import { UciEngine, type EngineLine } from '../../src/engine/uci-engine.js';
-import { START_FEN, createGame } from '../../src/game/game-record.js';
+import { createGame, playMoves } from '../../src/game/game-record.js';
 
 const line = (rank: number, move: string, scoreCp: number | null, mate: number | null = null): EngineLine => ({
   rank,
@@ -93,6 +93,40 @@ describe('chooseBotMove', () => {
   });
 });
 
+describe('chooseBotMove under the game rules', () => {
+  // A lone red chariot against the black general.
+  const LONE_CHARIOT = '3k5/9/9/9/9/9/9/9/9/4K3R w - - 0 1';
+  // Red checked with every move since the first of the positions i8i9 would repeat a third time: playing it loses by perpetual check.
+  const perpetual = playMoves(createGame(LONE_CHARIOT), ['i0i9', 'd9d8', 'i9i8', 'd8d9', 'i8i9', 'd9d8', 'i9i8', 'd8d9']);
+  // Quiet chariot moves: i1i2 repeats a position a third time, a draw while Red is a chariot up.
+  const repeating = playMoves(createGame(LONE_CHARIOT), ['i0i2', 'd9d8', 'i2i1', 'd8d9', 'i1i2', 'd9d8', 'i2i1', 'd8d9']);
+  const picks = (lines: EngineLine[], game: typeof perpetual, id: BotLevelId): Set<string> => {
+    const rng = mulberry32(5);
+    return new Set(Array.from({ length: 500 }, () => chooseBotMove(lines, botLevel(id), rng, game)));
+  };
+
+  it('never plays a move that loses by perpetual check, at any level', () => {
+    const lines = [line(1, 'i8i9', 900), line(2, 'i8i7', 880), line(3, 'i8i6', 870)];
+    for (const level of BOT_LEVELS) expect(picks(lines, perpetual, level.id).has('i8i9')).toBe(false);
+  });
+
+  it('plays a legal move that does not lose when every candidate loses', () => {
+    const move = chooseBotMove([line(1, 'i8i9', 900)], botLevel(3), mulberry32(1), perpetual);
+    expect(move).not.toBe('i8i9');
+    expect(perpetual.legalMoves).toContain(move);
+  });
+
+  it('avoids a repetition draw when it is ahead and another candidate plays on', () => {
+    const lines = [line(1, 'i1i2', 900), line(2, 'i1i3', 890), line(3, 'i1i4', 880)];
+    for (const level of BOT_LEVELS) expect(picks(lines, repeating, level.id).has('i1i2')).toBe(false);
+  });
+
+  it('takes the repetition draw when it is behind', () => {
+    const lines = [line(1, 'i1i2', -300), line(2, 'i1i3', -500)];
+    expect(picks(lines, repeating, 6)).toEqual(new Set(['i1i2']));
+  });
+});
+
 describe('playBotMove with a stub engine', () => {
   it('searches at the level limits and picks from the result', async () => {
     const calls: unknown[] = [];
@@ -103,7 +137,7 @@ describe('playBotMove with a stub engine', () => {
       },
     };
     const level = botLevel(6);
-    const move = await playBotMove(engine, START_FEN, level, mulberry32(3));
+    const move = await playBotMove(engine, createGame(), level, mulberry32(3));
     expect(['h2e2', 'b2e2']).toContain(move);
     expect(calls).toEqual([{ depth: level.depth, movetime: level.movetime, multipv: level.multipv }]);
   });
@@ -119,11 +153,11 @@ describe.skipIf(!process.env.PIKAFISH_BIN)('playBotMove with native Pikafish', (
   it('plays a legal move at every level', async () => {
     const legal = createGame().legalMoves;
     for (const level of BOT_LEVELS) {
-      expect(legal).toContain(await playBotMove(engine, START_FEN, level, mulberry32(level.id)));
+      expect(legal).toContain(await playBotMove(engine, createGame(), level, mulberry32(level.id)));
     }
   }, 30_000);
 
   it('finds the mate in 1 at level 2', async () => {
-    expect(await playBotMove(engine, '3k5/9/9/9/9/9/9/9/9/1R2K4 w - - 0 1', botLevel(2), mulberry32(1))).toBe('b0d0');
+    expect(await playBotMove(engine, createGame('3k5/9/9/9/9/9/9/9/9/1R2K4 w - - 0 1'), botLevel(2), mulberry32(1))).toBe('b0d0');
   });
 });

@@ -23,7 +23,7 @@ export function requireEngine(root: HTMLElement, signal: AbortSignal): Promise<A
   const show = (status: EngineStatus): void => {
     retry.hidden = status.state !== 'failed';
     if (status.state === 'failed') {
-      text.textContent = `Không khởi động được máy: ${status.message}`;
+      text.textContent = status.message; // a fixed Vietnamese sentence (see engine-service.ts)
       bar.hidden = true;
       return;
     }

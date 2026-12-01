@@ -4,13 +4,16 @@
 // - Mates: walking into a forced mate is a blunder, missing one is a mistake.
 // - Material floor: points the played line gives up against the best line set a minimum grade, but only when the cp loss confirms it (the two lines can end at different plies, so a piece lost a move earlier would otherwise count against this one).
 // - Decided game: when both lines are at the same end (expected score 0.95 or more for the same side) WDL is saturated, so the grade comes from cp and material, and a cp loss alone is at most an inaccuracy.
+// - Game end: a move that ends the game under the app's rules (src/game/game-status.ts: mate, no legal move, repetition, perpetual check, 60-move rule) is scored by that result, never by a search of the position after it. The engine sees only a FEN, so it cannot know a repetition, and Pikafish refuses a 60-move counter above 119.
 
 import { parseFen } from '../board/parse-fen.js';
 import type { Side } from '../board/board-types.js';
-import type { UciEngine } from '../engine/uci-engine.js';
+import type { EngineLine, UciEngine } from '../engine/uci-engine.js';
+import { createGame, playMove, type Game } from '../game/game-record.js';
+import { positionKey, winFor, type GameEndReason, type GameStatus } from '../game/game-status.js';
 import { buildCoachSheet, candidateMove, type CandidateMove, type CoachSheet, type CoachSheetOptions } from './build-coach-sheet.js';
 import { captureClaims, type CaptureClaim } from './capture-claims.js';
-import { expectedScore, scoreValue } from './coach-note.js';
+import { expectedScore, MATE_VALUE, scoreValue } from './coach-note.js';
 
 export type MoveGrade = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
 type Steps = Readonly<Record<Exclude<MoveGrade, 'best'>, number>>;
@@ -35,6 +38,8 @@ export type ReviewReason =
   | { readonly kind: 'ignored_threat'; readonly claim: CaptureClaim }
   | { readonly kind: 'missed_capture'; readonly claim: CaptureClaim }
   | { readonly kind: 'loses_material'; readonly amount: number; readonly line: readonly string[] }
+  /** The move ended the game in a draw or a loss while playing on was better. */
+  | { readonly kind: 'ends_game'; readonly reason: GameEndReason }
   | { readonly kind: 'positional' };
 export type ReasonKind = ReviewReason['kind'];
 
@@ -57,8 +62,11 @@ export interface MoveReview {
   readonly reasons: readonly ReviewReason[];
 }
 
-/** Coach sheet options with a required engine. Default depth 12 when neither depth nor movetime is given; MultiPV 5. */
-export type ReviewOptions = Omit<CoachSheetOptions, 'engine'> & { readonly engine: UciEngine };
+/**
+ * Coach sheet options with a required engine. Default depth 12 when neither depth nor movetime is given; MultiPV 5.
+ * `game` is the game record at the reviewed position, so repetition and perpetual check are judged with the moves played before it; without it the position is judged as a new game.
+ */
+export type ReviewOptions = Omit<CoachSheetOptions, 'engine'> & { readonly engine: UciEngine; readonly game?: Game };
 
 const RANK: readonly MoveGrade[] = ['best', 'good', 'inaccuracy', 'mistake', 'blunder'];
 const worse = (a: MoveGrade, b: MoveGrade): MoveGrade => (RANK.indexOf(a) >= RANK.indexOf(b) ? a : b);
@@ -85,9 +93,10 @@ const end = (wdl: CandidateMove['wdl']): number => {
 };
 
 /** The played move's line when it is not among the engine's lines: search the position after it one ply shallower and turn the score around. */
-async function searchPlayed(coach: CoachSheet, move: string, options: ReviewOptions): Promise<CandidateMove> {
+async function searchPlayed(coach: CoachSheet, move: string, options: ReviewOptions, bestValue: number): Promise<CandidateMove> {
   const { sheet } = coach;
   const after = options.oracle.playMoves(sheet.fen, [move]);
+  if (!options.oracle.isLegalFen(after)) throw new Error('The position after the played move cannot be searched');
   const depth = Math.max(1, (sheet.engine?.depth ?? 1) - 1);
   const reply = (await options.engine.analyse(after, { depth, multipv: 1 })).lines[0];
   // No reply line: the opponent has no legal move, so the played move mates.
@@ -101,12 +110,38 @@ async function searchPlayed(coach: CoachSheet, move: string, options: ReviewOpti
         pv: [move, ...reply.pv],
       }
     : { move, scoreCp: null, mate: 1, wdl: [1000, 0, 0] as [number, number, number], pv: [move] };
-  return candidateMove(parseFen(sheet.fen), line, scoreValue(sheet.engine?.lines[0]), options.oracle);
+  return candidateMove(parseFen(sheet.fen), line, bestValue, options.oracle);
+}
+
+type Line = Pick<EngineLine, 'move' | 'scoreCp' | 'mate' | 'wdl' | 'pv'>;
+
+/** The line of a move that ends the game, scored by the result from the mover's view: a win as mate in 1, a loss as the worst score. */
+function endedLine(move: string, status: GameStatus, mover: Side): Line {
+  if (status.result === 'draw') return { move, scoreCp: 0, mate: null, wdl: [0, 1000, 0], pv: [move] };
+  return status.result === winFor(mover) ? { move, scoreCp: null, mate: 1, wdl: [1000, 0, 0], pv: [move] } : { move, scoreCp: -MATE_VALUE, mate: null, wdl: [0, 0, 1000], pv: [move] };
+}
+
+/** The coach sheet with every candidate that ends the game scored by its result, sorted best first again. Unchanged when no candidate ends the game. */
+function withGameEnds(coach: CoachSheet, endOf: (move: string) => GameStatus | null, oracle: ReviewOptions['oracle']): CoachSheet {
+  const { sheet, candidates } = coach;
+  const lines: (CandidateMove | Line)[] = candidates.map((c) => {
+    const status = endOf(c.move);
+    return status ? endedLine(c.move, status, sheet.sideToMove) : c;
+  });
+  if (lines.every((line, i) => line === candidates[i])) return coach;
+  const sorted = lines.sort((a, b) => scoreValue(b) - scoreValue(a)); // stable: engine order among equals
+  const bestValue = scoreValue(sorted[0]);
+  const board = parseFen(sheet.fen);
+  return {
+    sheet,
+    candidates: sorted.map((line) => ('effects' in line ? { ...line, lossCp: Math.max(0, bestValue - scoreValue(line)) } : candidateMove(board, line, bestValue, oracle))),
+  };
 }
 
 /** Engine-checked facts that explain why the played move falls short of the best one. */
-function reasonsFor(coach: CoachSheet, played: CandidateMove, best: CandidateMove, mate: Mate): ReviewReason[] {
+function reasonsFor(coach: CoachSheet, played: CandidateMove, best: CandidateMove, mate: Mate, ended: GameStatus | null): ReviewReason[] {
   const out: ReviewReason[] = [];
+  if (ended?.reason && ended.result !== winFor(coach.sheet.sideToMove)) out.push({ kind: 'ends_game', reason: ended.reason });
   const claims = captureClaims(coach.sheet);
   const bestValue = scoreValue(best);
   const playedValue = scoreValue(played);
@@ -139,12 +174,23 @@ function reasonsFor(coach: CoachSheet, played: CandidateMove, best: CandidateMov
 /** Reviews `move` played in `fen`. Throws on an illegal FEN or move. */
 export async function reviewMove(fen: string, move: string, options: ReviewOptions): Promise<MoveReview> {
   const searchOptions: ReviewOptions = { multipv: 5, ...options, ...(options.depth === undefined && options.movetime === undefined ? { depth: 12 } : {}) };
-  const coach = await buildCoachSheet(fen, searchOptions);
-  const { sheet } = coach;
-  if (!options.oracle.legalMoves(sheet.fen).includes(move)) throw new Error(`Illegal move ${move} in ${sheet.fen}`);
+  const engineSheet = await buildCoachSheet(fen, searchOptions);
+  const { sheet } = engineSheet;
+  if (!options.oracle.legalMoves(sheet.fen).includes(move)) throw new Error(`Illegal move ${move} in the reviewed position`);
+  const game = options.game ?? createGame(sheet.fen);
+  if (positionKey(game.fen) !== positionKey(sheet.fen)) throw new Error('The game record is not at the reviewed position');
+  const endOf = (m: string): GameStatus | null => {
+    const status = playMove(game, m).status;
+    return status.result === 'ongoing' ? null : status;
+  };
+  const coach = withGameEnds(engineSheet, endOf, options.oracle);
   const best = coach.candidates[0];
-  if (!best) throw new Error(`The engine returned no line for ${sheet.fen}`);
-  const played = coach.candidates.find((c) => c.move === move) ?? (await searchPlayed(coach, move, searchOptions));
+  if (!best) throw new Error('The engine returned no line for the reviewed position');
+  const ended = endOf(move);
+  const board = parseFen(sheet.fen);
+  const played =
+    coach.candidates.find((c) => c.move === move) ??
+    (ended ? candidateMove(board, endedLine(move, ended, sheet.sideToMove), scoreValue(best), options.oracle) : await searchPlayed(coach, move, searchOptions, scoreValue(best)));
 
   const drop = best.wdl && played.wdl ? Math.max(0, expectedScore(best.wdl) - expectedScore(played.wdl)) : null;
   // Decided only when both moves sit at the same end: a drop from a sure win to a draw is the biggest mistake there is.
@@ -152,8 +198,17 @@ export async function reviewMove(fen: string, move: string, options: ReviewOptio
   const materialLoss = best.goals && played.goals ? best.goals.materialGain - played.goals.materialGain : null;
   const bestMates = best.mate !== null && best.mate > 0;
   const bestMated = best.mate !== null && best.mate < 0;
-  const mate: Mate =
-    played.mate !== null && played.mate < 0 && !bestMated ? 'allowed' : bestMates && !(played.mate !== null && played.mate > 0) ? 'missed' : null;
+  // A move that ends the game in a draw or a loss is told as that (reason ends_game), not as a mate missed; a loss it could avoid grades like walking into mate, unless the best line is mated too.
+  const endedBadly = ended !== null && ended.result !== winFor(sheet.sideToMove);
+  const mate: Mate = endedBadly
+    ? ended.result !== 'draw' && played.lossCp > 0 && !bestMated
+      ? 'allowed'
+      : null
+    : played.mate !== null && played.mate < 0 && !bestMated
+      ? 'allowed'
+      : bestMates && !(played.mate !== null && played.mate > 0)
+        ? 'missed'
+        : null;
   const grade = gradeOf({ isBest: move === best.move, drop, lossCp: played.lossCp, decided, materialLoss, mate });
 
   return {
@@ -167,6 +222,6 @@ export async function reviewMove(fen: string, move: string, options: ReviewOptio
     decided,
     played,
     best,
-    reasons: grade === 'best' || grade === 'good' ? [] : reasonsFor(coach, played, best, mate),
+    reasons: grade === 'best' || grade === 'good' ? [] : reasonsFor(coach, played, best, mate, ended),
   };
 }

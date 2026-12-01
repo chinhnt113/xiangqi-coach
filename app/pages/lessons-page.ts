@@ -19,8 +19,9 @@ export const lessonsPage: Page = {
   route: 'lessons',
   title: 'Bài học',
   nav: { label: 'Bài học', icon: '✎', order: 30 },
-  async render(root, { params }) {
+  async render(root, { params, signal }) {
     const [lessons, progress] = await Promise.all([loadLessons(), progressById()]);
+    if (signal.aborted) return; // the lesson player saves progress as soon as it opens
     const ordered = courseOrder(lessons);
     const id = params[0];
     if (id) {
