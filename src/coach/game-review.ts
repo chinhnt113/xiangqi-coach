@@ -1,6 +1,7 @@
 // Reviews every move of one side (or both) in a game, then counts which mistake reasons recur: the habits worth a lesson.
 
 import type { Side } from '../board/board-types.js';
+import { createGame, playMove } from '../game/game-record.js';
 import { reviewMove, type MoveGrade, type MoveReview, type ReasonKind, type ReviewOptions } from './move-review.js';
 
 export const START_FEN = 'rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1';
@@ -35,15 +36,16 @@ export type GameReviewOptions = ReviewOptions & {
 /** Reviews `moves` (UCI) from the starting position. Throws on an illegal starting FEN or move, naming the ply. */
 export async function reviewGame(moves: readonly string[], options: GameReviewOptions): Promise<GameReview> {
   const { oracle } = options;
-  let fen = (options.fen ?? START_FEN).trim();
-  if (!oracle.isLegalFen(fen)) throw new Error(`Invalid xiangqi FEN: ${JSON.stringify(fen)}`);
+  const start = (options.fen ?? START_FEN).trim();
+  if (!oracle.isLegalFen(start)) throw new Error('Invalid xiangqi FEN for the game start');
+  // The game record carries the history, so each review judges repetition and perpetual check as the game did.
+  let game = createGame(start);
   const reviews: GameMoveReview[] = [];
   for (const [index, move] of moves.entries()) {
     const ply = index + 1;
-    if (!oracle.legalMoves(fen).includes(move)) throw new Error(`Illegal move ${move} at ply ${ply}`);
-    const side = fen.split(/\s+/)[1] === 'b' ? 'black' : 'red';
-    if (!options.side || options.side === side) reviews.push({ ...(await reviewMove(fen, move, options)), ply });
-    fen = oracle.playMoves(fen, [move]);
+    if (!game.legalMoves.includes(move)) throw new Error(`Illegal move ${move} at ply ${ply}`);
+    if (!options.side || options.side === game.sideToMove) reviews.push({ ...(await reviewMove(game.fen, move, { ...options, game })), ply });
+    game = playMove(game, move);
   }
 
   const grades: Record<MoveGrade, number> = { best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 0 };

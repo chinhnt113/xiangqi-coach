@@ -6,7 +6,9 @@ import { buildCoachSheet } from '../../src/coach/build-coach-sheet.js';
 import { captureClaims } from '../../src/coach/capture-claims.js';
 import { explainPosition } from '../../src/coach/explain-position.js';
 import { explainMoveReview } from '../../src/coach/explain-review.js';
+import { reviewGame } from '../../src/coach/game-review.js';
 import { reviewMove } from '../../src/coach/move-review.js';
+import { createGame, playMoves } from '../../src/game/game-record.js';
 import { createNativeTransport } from '../../src/engine/native-transport.js';
 import { UciEngine } from '../../src/engine/uci-engine.js';
 import { expectCleanNotes } from './scripted-engine.js';
@@ -69,6 +71,46 @@ describe.skipIf(!process.env.PIKAFISH_BIN)('coach with native Pikafish', () => {
     expect(review.grade).toBe('blunder');
     expect(review.reasons.map((r) => r.kind)).toContain('ignored_threat');
     expectCleanNotes(explainMoveReview(review));
+  });
+
+  // Pikafish refuses a 60-move counter above 119, so the position after this move cannot be searched. The move ends the game in a draw by the 60-move rule.
+  it('reviews a move that ends the game by the 60-move rule without searching the position after it', async () => {
+    const review = await reviewMove('rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 119 60', 'i0i1', { oracle, engine, depth: 10, multipv: 4 });
+    expect(review.played).toMatchObject({ move: 'i0i1', scoreCp: 0, mate: null, wdl: [0, 1000, 0] });
+    expectCleanNotes(explainMoveReview(review));
+  });
+
+  // A lone red chariot against the black general; quiet chariot moves repeat the same positions.
+  const LONE_CHARIOT = '3k5/9/9/9/9/9/9/9/9/4K3R w - - 0 1';
+  const REPEATING = ['i0i2', 'd9d8', 'i2i1', 'd8d9', 'i1i2', 'd9d8', 'i2i1', 'd8d9'];
+
+  it('grades a repetition that draws a won game by the game history, not by the bare position', async () => {
+    const game = playMoves(createGame(LONE_CHARIOT), REPEATING);
+    const options = { oracle, engine, depth: 10, multipv: 4 };
+    const fresh = await reviewMove(game.fen, 'i1i2', options);
+    expect(fresh.reasons.map((r) => r.kind)).not.toContain('ends_game');
+    const review = await reviewMove(game.fen, 'i1i2', { ...options, game });
+    expect(review.played.wdl).toEqual([0, 1000, 0]);
+    expect(review.grade).toBe('blunder');
+    expect(review.reasons[0]).toEqual({ kind: 'ends_game', reason: 'repetition' });
+    const notes = explainMoveReview(review);
+    expectCleanNotes(notes);
+    expect(notes.find((n) => n.topic === 'ends_game')?.text).toMatch(/lặp lại thế cờ lần thứ ba/);
+  });
+
+  it('grades the third perpetual check as a lost game', async () => {
+    const game = playMoves(createGame(LONE_CHARIOT), ['i0i9', 'd9d8', 'i9i8', 'd8d9', 'i8i9', 'd9d8', 'i9i8', 'd8d9']);
+    const review = await reviewMove(game.fen, 'i8i9', { oracle, engine, depth: 10, multipv: 4, game });
+    expect(review.grade).toBe('blunder');
+    expect(review.reasons[0]).toEqual({ kind: 'ends_game', reason: 'perpetual_check' });
+    expect(review.best.move).not.toBe('i8i9');
+    expectCleanNotes(explainMoveReview(review));
+  });
+
+  it('passes the history through a game review', async () => {
+    const game = await reviewGame([...REPEATING, 'i1i2'], { oracle, engine, fen: LONE_CHARIOT, side: 'red', depth: 10, multipv: 4 });
+    expect(game.reviews.at(-1)).toMatchObject({ ply: 9, move: 'i1i2', reasons: [{ kind: 'ends_game', reason: 'repetition' }] });
+    expect(game.habits.map((h) => h.kind)).toContain('ends_game');
   });
 
   it('gives the same sheet for the same position whatever ran before', async () => {
