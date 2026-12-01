@@ -1,4 +1,4 @@
-// Home: current rating, the suggested bot level and a way into a game.
+// Home: current rating, the suggested bot level, a way into a game and links to puzzles, lessons, progress and history.
 
 import { suggestBotLevel } from '../../src/rating/glicko2.js';
 import type { Page } from '../router.js';
@@ -40,6 +40,14 @@ export const homePage: Page = {
         ),
       ),
       h('a', { class: 'button primary block', href: routeHash('play') }, 'Chơi ngay'),
+      h(
+        'div',
+        { class: 'home-links' },
+        h('a', { class: 'button', href: routeHash('puzzles'), 'data-action': 'home-puzzles' }, 'Giải bài tập'),
+        h('a', { class: 'button', href: routeHash('lessons'), 'data-action': 'home-lessons' }, 'Học bài'),
+        h('a', { class: 'button', href: routeHash('progress'), 'data-action': 'home-progress' }, 'Xem tiến độ'),
+        h('a', { class: 'button', href: routeHash('history') }, 'Lịch sử ván'),
+      ),
       h('p', { class: 'muted small center' }, games.length ? `Bạn đã chơi ${games.length} ván.` : 'Bạn chưa chơi ván nào.'),
     );
   },

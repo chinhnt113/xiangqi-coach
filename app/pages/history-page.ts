@@ -9,7 +9,7 @@ import { formatDate, MODE_LABEL, OUTCOME_LABEL, outcomeFor, REASON_LABEL, SIDE_L
 export const historyPage: Page = {
   route: 'history',
   title: 'Lịch sử',
-  nav: { label: 'Lịch sử', icon: '☰', order: 90 },
+  navParent: 'progress',
   async render(root) {
     const games = await listGames();
     const card = h('section', { class: 'card' }, h('h1', {}, 'Lịch sử ván cờ'));

@@ -140,8 +140,14 @@ export function highlightSquares(squares: readonly string[]): void {
   changed();
 }
 
-export function resignGame(): void {
-  void flow?.resign();
+/** Resigns for the player; resolves once the game is over and saved (or the save failed and the session shows the error). */
+export function resignGame(): Promise<void> {
+  return flow?.resign() ?? Promise.resolve();
+}
+
+/** True when leaving `session` now would cost rating: a Rated game still running in which the player has made a move. Leaving it counts as a resignation. */
+export function ratedGameAtStake(session: Session): boolean {
+  return session.mode === 'rated' && session.phase !== 'over' && session.game.status.result === 'ongoing' && session.game.plies.some((ply) => ply.side === session.side);
 }
 
 export function retryAfterError(): void {

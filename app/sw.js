@@ -1,6 +1,6 @@
 /* Service worker of the app. Two jobs:
  * 1. Cross-origin isolation: adds COOP/COEP to every same-origin response, because the threaded Pikafish WASM build needs SharedArrayBuffer and GitHub Pages cannot send those headers (same logic as demo/coi-sw.js).
- * 2. Offline play: precaches the app shell on install and caches the engine files (about 52 MB with the net) the first time the page fetches them. Both caches are cache-first; a new build changes this file's version strings, which installs a new worker that drops the old caches.
+ * 2. Offline play: precaches the app shell (with the puzzle and lesson data) on install and caches the engine files (about 52 MB with the net) the first time the page fetches them. Both caches are cache-first; a new build changes this file's version strings, which installs a new worker that drops the old caches.
  * scripts/build-app.mjs replaces the four placeholders below. Paths are relative to the worker's scope, so the app works at / and under /xiangqi-coach/. */
 
 const SHELL_VERSION = '__SHELL_VERSION__';

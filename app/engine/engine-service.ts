@@ -7,6 +7,7 @@ import { createRulesOracle, type RulesOracle } from '../../src/board/rules-oracl
 import { START_FEN } from '../../src/game/game-record.js';
 import { createWasmTransport } from '../../src/engine/wasm-transport.js';
 import { CachedUciEngine } from './cached-uci-engine.js';
+import { ENGINE_START_TIMEOUT_MESSAGE, ENGINE_START_TIMEOUT_MS, withStartTimeout } from './start-timeout.js';
 import { timings } from './timings.js';
 
 // ffish-es6 ships ESM JavaScript (`export default Module`) without "type": "module", so TypeScript (NodeNext) types the default export as the CommonJS namespace. In the esbuild bundle `.default` is the factory the package's ffish.d.ts declares as `Module`; the cast restores that declared type.
@@ -58,16 +59,36 @@ async function load(): Promise<Analysis> {
   // The app bundle copies ffish.wasm into engine/; resolve it relative to the page so any base path works.
   const oracle = createRulesOracle(await loadFfish({ locateFile: (file: string) => `engine/${file}` }));
   setStatus({ state: 'loading', step: 'net', loaded: 0, total: 0 });
-  const transport = await createWasmTransport({
-    engineBaseUrl: 'engine/',
-    workerUrl: 'pikafish-worker.js',
-    onNetProgress: (loaded, total) => setStatus({ state: 'loading', step: loaded >= total ? 'engine' : 'net', loaded, total }),
-  });
-  const engine = new CachedUciEngine(transport);
-  // One tiny search runs the UCI handshake now instead of during the first bot move.
-  await engine.analyse(START_FEN, { depth: 1, multipv: 1 });
-  timings.engineLoadMs = Math.round(performance.now() - started);
-  return { oracle, engine };
+  let netDownloaded = (): void => undefined;
+  const netDone = new Promise<void>((resolve) => (netDownloaded = resolve));
+  const abort = new AbortController();
+  let engine: CachedUciEngine | null = null;
+  const starting = (async (): Promise<CachedUciEngine> => {
+    const transport = await createWasmTransport({
+      engineBaseUrl: 'engine/',
+      workerUrl: 'pikafish-worker.js',
+      signal: abort.signal,
+      onNetProgress: (loaded, total) => {
+        setStatus({ state: 'loading', step: loaded >= total ? 'engine' : 'net', loaded, total });
+        if (loaded >= total) netDownloaded();
+      },
+    });
+    engine = new CachedUciEngine(transport);
+    // One tiny search runs the UCI handshake now instead of during the first bot move.
+    await engine.analyse(START_FEN, { depth: 1, multipv: 1 });
+    return engine;
+  })();
+  try {
+    const ready = await withStartTimeout(starting, netDone, ENGINE_START_TIMEOUT_MS, ENGINE_START_TIMEOUT_MESSAGE);
+    timings.engineLoadMs = Math.round(performance.now() - started);
+    return { oracle, engine: ready };
+  } catch (error) {
+    // Stop the worker of a start that failed or hung, so "Thử lại" begins from scratch.
+    abort.abort();
+    // `engine` is assigned inside the async block above; TypeScript's flow analysis cannot see that and narrows it to null here.
+    (engine as CachedUciEngine | null)?.close();
+    throw error;
+  }
 }
 
 /** Starts loading once; later calls return the same promise. A failed load can be retried by calling again. */

@@ -2,8 +2,12 @@
 // 1. plays a full Learn-mode game as Red against level 1 through the board's tap targets (moves suggested by the engine through the ?test hook; one deliberately bad move to make the coach stop, then "Xem lý do" and "Đi lại");
 // 2. plays a short Rated game and resigns, and checks the rating change;
 // 3. opens the review of the first game from History and checks that the summary and per-move notes render and that stepping works;
-// 4. reloads offline and checks that the service worker serves the app and the engine;
-// and asserts that no visible text shows a FEN, a UCI move or a square name. Prints the measured timings.
+// 4. solves a three-move puzzle by tapping squares, after one deliberate wrong move whose feedback and take-back it checks, and checks the rating change;
+// 5. completes the first move step of a lesson and checks that the lesson list shows it in progress;
+// 6. opens Progress and checks the rating chart (game and puzzle markers), the rating with its RD and the weekly habits;
+// 7. leaves a running Rated game for another page, accepts the warning and checks that the game is saved as a resignation;
+// 8. reloads offline and checks that the service worker serves the app, the engine and the puzzle data;
+// and asserts that no visible text shows a FEN, a UCI move or a square name, and that the bottom bar fits 375 px. Prints the measured timings.
 // Usage: node scripts/check-app-headless.mjs [url]   (default http://localhost:8772/xiangqi-coach/). Starts app/serve.py when nothing answers at the URL, and stops it at the end. Run npm run build:app first.
 // Env: CHROME_BIN, APP_TIMEOUT_MS (default 600 s), APP_SCREENSHOTS_DIR (save PNGs of key screens there).
 import { spawn } from 'node:child_process';
@@ -188,12 +192,89 @@ async function run(chrome) {
 
   const reloadTimings = await evaluate('window.xqTimings');
 
+  // Five nav entries fit the phone width without scrolling.
+  const nav = await evaluate(`(() => { const n = document.querySelector('.bottom-nav'); return { items: n.querySelectorAll('.nav-item').length, fits: n.scrollWidth <= n.clientWidth }; })()`);
+  if (nav.items !== 5 || !nav.fits) throw new Error(`bottom bar: ${JSON.stringify(nav)}`);
+
+  // 4. A three-move puzzle: one wrong move first, then the solution, by tapping squares.
+  await call('Page.navigate', { url: isolatedUrl('#/puzzles') });
+  await waitFor('puzzle list', `document.querySelectorAll('[data-testid=puzzle-list] li').length > 0`, 30_000);
+  await screenshot('9-puzzles');
+  await checkVisibleText('puzzle list');
+  const puzzleId = await evaluate(`fetch('data/puzzles.json').then((r) => r.json()).then((list) => list.find((p) => p.solution.length === 3).id)`);
+  await call('Page.navigate', { url: isolatedUrl(`#/puzzles/${puzzleId}`) });
+  const firstStep = await waitFor('the puzzle board', `(() => { const p = window.xqTest.puzzle(); return p?.phase === 'player' && p; })()`, 10_000);
+  await tapMove(firstStep.legalMoves.find((move) => move !== firstStep.expected));
+  const wrongText = await waitFor('wrong-move feedback', `document.querySelector('[data-testid=puzzle-wrong]')?.textContent`, 10_000);
+  if (!wrongText.startsWith('Chưa phải đáp án.')) throw new Error(`unexpected wrong-move feedback: ${wrongText}`);
+  await screenshot('10-puzzle-wrong');
+  await checkVisibleText('puzzle wrong move');
+  await click('[data-action=retry]');
+  await waitFor('the take-back', `window.xqTest.puzzle()?.phase === 'player'`, 5_000);
+  await click('[data-action=hint]');
+  await waitFor('the first hint', `document.querySelectorAll('[data-testid=puzzle-hints] li').length === 1`, 5_000);
+  await checkVisibleText('puzzle hint');
+  for (let moves = 0; ; moves++) {
+    const p = await waitFor('the puzzle turn', `(() => { const p = window.xqTest.puzzle(); return p && ['player', 'solved'].includes(p.phase) && p; })()`, 10_000);
+    if (p.phase === 'solved') break;
+    if (moves > 5) throw new Error('puzzle not solved after 5 moves');
+    await tapMove(p.expected);
+    await waitFor('the solution move', `(() => { const q = window.xqTest.puzzle(); return q.phase === 'solved' || (q.phase === 'player' && q.expected !== ${JSON.stringify(p.expected)}); })()`, 10_000);
+  }
+  const puzzleRating = await waitFor('the puzzle rating change', `document.querySelector('[data-testid=puzzle-rating]')?.textContent`, 10_000);
+  if (!puzzleRating.includes('→')) throw new Error(`the first try did not change the rating: ${puzzleRating}`);
+  await screenshot('11-puzzle-solved');
+  await checkVisibleText('puzzle solved');
+
+  // 5. A lesson: the text screen, then the first move step.
+  const lessonId = 'pieces-chariot-cannon';
+  const lessonStep = await evaluate(`fetch('data/lessons.json').then((r) => r.json()).then((list) => list.find((l) => l.id === '${lessonId}').steps.find((s) => s.kind === 'move'))`);
+  await call('Page.navigate', { url: isolatedUrl(`#/lessons/${lessonId}`) });
+  await waitFor('the lesson text', `document.querySelector('[data-action=lesson-next]')`, 10_000);
+  await checkVisibleText('lesson text');
+  await click('[data-action=lesson-next]');
+  await waitFor('the lesson move step', `document.querySelector('.board .hit') && !document.querySelector('[data-action=lesson-next]')`, 5_000);
+  await tapMove(lessonStep.accept[0]);
+  const lessonCorrect = await waitFor('the lesson feedback', `document.querySelector('[data-testid=lesson-correct]')?.textContent`, 5_000);
+  if (lessonCorrect !== lessonStep.correct) throw new Error(`unexpected lesson feedback: ${lessonCorrect}`);
+  await screenshot('12-lesson-step');
+  await checkVisibleText('lesson step');
+  await call('Page.navigate', { url: isolatedUrl('#/lessons') });
+  await waitFor('the lesson in progress', `[...document.querySelectorAll('[data-testid=lesson-list] a')].some((a) => a.textContent.includes('Đang học'))`, 10_000);
+  await checkVisibleText('lesson list');
+
+  // 6. Progress.
+  await call('Page.navigate', { url: isolatedUrl('#/progress') });
+  const chart = await waitFor('the rating chart', `(() => { const c = document.querySelector('[data-testid=rating-chart]'); return c && { games: c.querySelectorAll('.point-game').length, puzzles: c.querySelectorAll('.point-puzzle').length }; })()`, 10_000);
+  if (chart.games < 1 || chart.puzzles < 1) throw new Error(`rating chart markers: ${JSON.stringify(chart)}`);
+  const progressRating = await evaluate(`document.querySelector('[data-testid=progress-rating]').textContent`);
+  if (!/^\d+ ± \d+$/.test(progressRating)) throw new Error(`unexpected rating text: ${progressRating}`);
+  const habitWeeks = await evaluate(`document.querySelectorAll('[data-testid=weekly-habits] li').length`);
+  if (habitWeeks < 1) throw new Error('no week of habits although a game was reviewed');
+  await screenshot('13-progress');
+  await checkVisibleText('progress');
+
+  // 7. Leaving a running Rated game counts as a resignation (the dialog handler accepts the warning).
+  await call('Page.navigate', { url: isolatedUrl('#/play') });
+  await waitFor('the setup form', `document.querySelector('[data-action=start]')`, 30_000);
+  await evaluate(`(() => { document.querySelector('select[name=level]').value = '1'; document.querySelector('input[name=mode][value=rated]').checked = true; return true; })()`);
+  await click('[data-action=start]');
+  await waitFor('the rated game', `window.xqTest.state()?.phase === 'player'`, 30_000);
+  await tapMove(await evaluate(`window.xqTest.suggest('best')`));
+  await waitFor('the bot reply', `(() => { const s = window.xqTest.state(); return s.phase === 'player' && s.plies === 2; })()`, 60_000);
+  await call('Page.navigate', { url: isolatedUrl('#/history') });
+  await waitFor('the abandoned game in history', `document.querySelectorAll('[data-testid=history] li').length === 3`, 30_000);
+  const abandoned = await evaluate(`document.querySelector('[data-testid=history] li').textContent`);
+  if (!abandoned.includes('đầu hàng') || !abandoned.includes('điểm')) throw new Error(`abandoned Rated game not saved as a rated resignation: ${abandoned}`);
+
   // 4. Offline: the service worker serves the shell and the engine from its caches.
   await call('Network.enable');
   await call('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await call('Page.navigate', { url: isolatedUrl('#/play') });
   await call('Page.reload', { ignoreCache: false });
   await waitFor('the engine offline', `self.crossOriginIsolated && navigator.serviceWorker.controller && document.querySelector('[data-action=start]')`, 60_000);
+  await call('Page.navigate', { url: isolatedUrl('#/puzzles') });
+  await waitFor('the puzzles offline', `document.querySelectorAll('[data-testid=puzzle-list] li').length > 0`, 10_000);
   await call('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
   if (pageErrors.length) throw new Error(`page errors: ${pageErrors.join(' | ')}`);
@@ -206,6 +287,10 @@ async function run(chrome) {
         learnGame: { plies: learnPlies, end: endText, coachStops: stops },
         ratedGame: ratingText,
         review: { gradedMoves: reviewCount, mistakes: reviewStops, firstMoveNotes: firstMove },
+        puzzle: { id: puzzleId, wrongMove: wrongText, rating: puzzleRating },
+        lesson: lessonCorrect,
+        progress: { rating: progressRating, chart, habitWeeks },
+        abandonedRatedGame: abandoned,
         timings: {
           engineLoadMs: timings.engineLoadMs,
           engineLoadAfterReloadMs: timings.engineLoadAfterReloadMs,

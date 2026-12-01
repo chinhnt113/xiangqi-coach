@@ -1,14 +1,25 @@
 // IndexedDB storage with a tiny promise wrapper and no dependencies.
 //
-// Stores: `meta` (key-value: 'rating', 'settings'), `ratingHistory` (auto-increment), `games` (keyPath 'id'). Pages read and write through the functions below only.
+// Stores: `meta` (key-value: 'rating', 'settings'), `ratingHistory` (auto-increment), `games` (keyPath 'id'), `puzzleAttempts` (keyPath 'id'), `lessonProgress` (keyPath 'lessonId'; added in version 2). Pages read and write through the functions below only.
 
-import { DEFAULT_RATING, type GlickoRating } from '../../src/rating/glicko2.js';
-import { DEFAULT_SETTINGS, makeBackup, validateRating, validateSettings, type Backup, type RatingEntry, type Settings, type StoredGame } from './storage-schema.js';
+import { DEFAULT_RATING, updateFromPuzzle, type GlickoRating } from '../../src/rating/glicko2.js';
+import {
+  DEFAULT_SETTINGS,
+  makeBackup,
+  validateRating,
+  validateSettings,
+  type Backup,
+  type LessonProgress,
+  type PuzzleAttempt,
+  type RatingEntry,
+  type Settings,
+  type StoredGame,
+} from './storage-schema.js';
 
 const DB_NAME = 'xiangqi-coach';
-const DB_VERSION = 1;
-type StoreName = 'meta' | 'ratingHistory' | 'games';
-const STORES: readonly StoreName[] = ['meta', 'ratingHistory', 'games'];
+const DB_VERSION = 2;
+type StoreName = 'meta' | 'ratingHistory' | 'games' | 'puzzleAttempts' | 'lessonProgress';
+const STORES: readonly StoreName[] = ['meta', 'ratingHistory', 'games', 'puzzleAttempts', 'lessonProgress'];
 
 let opening: Promise<IDBDatabase> | null = null;
 
@@ -27,8 +38,18 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
       if (!db.objectStoreNames.contains('ratingHistory')) db.createObjectStore('ratingHistory', { autoIncrement: true });
       if (!db.objectStoreNames.contains('games')) db.createObjectStore('games', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('puzzleAttempts')) db.createObjectStore('puzzleAttempts', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('lessonProgress')) db.createObjectStore('lessonProgress', { keyPath: 'lessonId' });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      // A newer version opened in another tab: close so its upgrade is not blocked; the next call reopens.
+      db.onversionchange = () => {
+        db.close();
+        opening = null;
+      };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error ?? new Error('Cannot open IndexedDB'));
     request.onblocked = () => reject(new Error('IndexedDB is blocked by another tab'));
   }).catch((error: unknown) => {
@@ -52,13 +73,16 @@ async function transaction<T>(stores: readonly StoreName[], mode: IDBTransaction
   return result;
 }
 
-export async function loadRating(): Promise<GlickoRating> {
-  const stored = await transaction(['meta'], 'readonly', (tx) => promised(tx.objectStore('meta').get('rating')));
+function storedRating(stored: unknown): GlickoRating {
   try {
     return stored === undefined ? DEFAULT_RATING : validateRating(stored);
   } catch {
     return DEFAULT_RATING;
   }
+}
+
+export async function loadRating(): Promise<GlickoRating> {
+  return storedRating(await transaction(['meta'], 'readonly', (tx) => promised(tx.objectStore('meta').get('rating'))));
 }
 
 export async function loadSettings(): Promise<Settings> {
@@ -108,9 +132,52 @@ export function listRatingHistory(): Promise<RatingEntry[]> {
   return transaction(['ratingHistory'], 'readonly', (tx) => promised(tx.objectStore('ratingHistory').getAll() as IDBRequest<RatingEntry[]>));
 }
 
+/**
+ * Saves a puzzle try. The first try of a puzzle also updates the rating with updateFromPuzzle and adds a 'puzzle' history entry, in the same transaction; a later save of the same try keeps its rating change. Resolves with the stored try.
+ */
+export function savePuzzleAttempt(attempt: PuzzleAttempt, puzzleRating: number): Promise<PuzzleAttempt> {
+  return transaction(['puzzleAttempts', 'meta', 'ratingHistory'], 'readwrite', async (tx) => {
+    const attempts = tx.objectStore('puzzleAttempts');
+    const all = (await promised(attempts.getAll())) as PuzzleAttempt[];
+    const existing = all.find((a) => a.id === attempt.id);
+    let stored: PuzzleAttempt = existing?.ratingChange ? { ...attempt, ratingChange: existing.ratingChange } : attempt;
+    const first = !all.some((a) => a.puzzleId === attempt.puzzleId && a.id !== attempt.id);
+    if (first && !existing) {
+      const meta = tx.objectStore('meta');
+      const before = storedRating(await promised(meta.get('rating')));
+      const after = updateFromPuzzle(before, puzzleRating, attempt.outcome === 'solved');
+      meta.put(after, 'rating');
+      const entry: RatingEntry = { date: new Date().toISOString(), source: 'puzzle', ref: attempt.puzzleId, before, after };
+      tx.objectStore('ratingHistory').add(entry);
+      stored = { ...stored, ratingChange: { before: before.rating, after: after.rating } };
+    }
+    attempts.put(stored);
+    return stored;
+  });
+}
+
+export function listPuzzleAttempts(): Promise<PuzzleAttempt[]> {
+  return transaction(['puzzleAttempts'], 'readonly', (tx) => promised(tx.objectStore('puzzleAttempts').getAll() as IDBRequest<PuzzleAttempt[]>));
+}
+
+export function saveLessonProgress(progress: LessonProgress): Promise<void> {
+  return transaction(['lessonProgress'], 'readwrite', (tx) => void tx.objectStore('lessonProgress').put(progress));
+}
+
+export function listLessonProgress(): Promise<LessonProgress[]> {
+  return transaction(['lessonProgress'], 'readonly', (tx) => promised(tx.objectStore('lessonProgress').getAll() as IDBRequest<LessonProgress[]>));
+}
+
 export async function exportBackup(): Promise<Backup> {
-  const [rating, ratingHistory, games, settings] = await Promise.all([loadRating(), listRatingHistory(), listGames(), loadSettings()]);
-  return makeBackup({ rating, ratingHistory, games, settings });
+  const [rating, ratingHistory, games, puzzleAttempts, lessonProgress, settings] = await Promise.all([
+    loadRating(),
+    listRatingHistory(),
+    listGames(),
+    listPuzzleAttempts(),
+    listLessonProgress(),
+    loadSettings(),
+  ]);
+  return makeBackup({ rating, ratingHistory, games, puzzleAttempts, lessonProgress, settings });
 }
 
 /** Replaces every stored record with a validated backup. */
@@ -121,5 +188,7 @@ export function importBackup(backup: Backup): Promise<void> {
     tx.objectStore('meta').put(backup.settings, 'settings');
     for (const entry of backup.ratingHistory) tx.objectStore('ratingHistory').add(entry);
     for (const game of backup.games) tx.objectStore('games').put(game);
+    for (const attempt of backup.puzzleAttempts) tx.objectStore('puzzleAttempts').put(attempt);
+    for (const progress of backup.lessonProgress) tx.objectStore('lessonProgress').put(progress);
   });
 }

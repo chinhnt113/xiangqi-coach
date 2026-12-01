@@ -11,6 +11,8 @@ export type WasmTransportOptions = {
   workerUrl: string | URL;
   /** Called while the net downloads (about 50 MB). */
   onNetProgress?: (loaded: number, total: number) => void;
+  /** Aborting before the engine is ready terminates the worker and rejects. */
+  signal?: AbortSignal;
 };
 
 type NetManifest = { parts: string[]; bytes: number };
@@ -81,6 +83,9 @@ export async function createWasmTransport(options: WasmTransportOptions): Promis
       if (ready) fail(error);
       else reject(error);
     };
+    const { signal } = options;
+    if (signal?.aborted) reject(new Error('Engine start aborted'));
+    signal?.addEventListener('abort', () => reject(new Error('Engine start aborted')), { once: true });
     worker.postMessage({
       type: 'init',
       jsUrl: new URL('pikafish.js', base).href,
