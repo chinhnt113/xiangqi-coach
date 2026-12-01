@@ -1,0 +1,1826 @@
+[
+  {
+    "id": "pieces-chariot-cannon",
+    "module": "pieces",
+    "order": 1,
+    "title": "Xe và Pháo",
+    "summary": "Xe đi thẳng bao xa cũng được; Pháo đi như Xe nhưng muốn ăn phải nhảy qua đúng một quân làm ngòi.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Xe đi thẳng theo hàng ngang hoặc hàng dọc, bao nhiêu ô cũng được, miễn đường không bị chặn. Xe ăn quân đầu tiên nó gặp trên đường. Xe là quân mạnh nhất bàn cờ.",
+        "fen": "4k4/9/9/9/9/2R6/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "c4"
+        ],
+        "arrows": [
+          [
+            "c4",
+            "c9"
+          ],
+          [
+            "c4",
+            "c0"
+          ],
+          [
+            "c4",
+            "a4"
+          ],
+          [
+            "c4",
+            "i4"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bakab2/9/1n7/p7p/9/9/P8/1R7/4A4/3K5 w - - 0 1",
+        "prompt": "Dùng Xe đỏ ăn Mã đen.",
+        "accept": [
+          "b2b7"
+        ],
+        "correct": "Đúng. Cột dọc trống nên Xe đi một mạch tới Mã.",
+        "wrong": "Xe chỉ đi thẳng. Hãy nhìn cột dọc của Xe.",
+        "hint": "Trên cột dọc của Xe có quân nào chắn giữa Xe và Mã không?"
+      },
+      {
+        "kind": "text",
+        "text": "Pháo đi giống Xe khi không ăn quân. Muốn ăn, Pháo phải nhảy qua đúng một quân nằm giữa, gọi là ngòi. Ngòi có thể là quân của bên nào cũng được.",
+        "fen": "4k4/9/9/9/9/C1P2r3/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "c4",
+          "f4"
+        ],
+        "arrows": [
+          [
+            "a4",
+            "f4"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "4k4/9/9/9/9/C1P2r3/9/9/9/3K5 w - - 0 1",
+        "prompt": "Dùng Pháo đỏ ăn Xe đen, lấy Tốt đỏ làm ngòi.",
+        "accept": [
+          "a4f4"
+        ],
+        "correct": "Đúng. Pháo nhảy qua Tốt và ăn Xe.",
+        "wrong": "Pháo chỉ ăn được khi có đúng một ngòi ở giữa. Hãy nhìn hàng ngang của Pháo.",
+        "hint": "Giữa Pháo và Xe đen có mấy quân?"
+      },
+      {
+        "kind": "text",
+        "text": "Không có ngòi thì Pháo không ăn được. Có hai quân chắn ở giữa thì cũng không ăn được. Ở đây Mã đen chen vào nên Pháo đỏ không còn ăn được Xe.",
+        "fen": "4k4/9/9/9/9/C1Pn1r3/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "c4",
+          "d4"
+        ]
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "rnbakab2/9/9/p1p1p4/9/3c3R1/P5P2/9/9/1NBAKAB2 w - - 0 1",
+        "prompt": "Đỏ đi. Ăn quân đen đang không được bảo vệ.",
+        "accept": [
+          "h4d4"
+        ],
+        "explanation": "Xe đi ngang một mạch tới Pháo đen. Không quân đen nào bảo vệ Pháo, Đỏ được không một Pháo.",
+        "hint": "Trên hàng ngang của Xe đỏ có quân đen nào?"
+      },
+      {
+        "fen": "3akabn1/9/2r6/p3p3p/9/9/P1P6/2C6/9/3AKABNR w - - 0 1",
+        "prompt": "Đỏ đi. Pháo đỏ ăn được quân lớn nào của Đen?",
+        "accept": [
+          "c2c7"
+        ],
+        "explanation": "Tốt đỏ ngay trước mặt làm ngòi, Pháo nhảy qua ăn Xe đen. Đen không có quân nào ăn lại.",
+        "hint": "Giữa Pháo đỏ và Xe đen có đúng một quân không?"
+      }
+    ]
+  },
+  {
+    "id": "pieces-horse-elephant",
+    "module": "pieces",
+    "order": 2,
+    "title": "Mã và Tượng",
+    "summary": "Mã đi chữ nhật và bị cản chân; Tượng đi chéo hai ô, bị chặn mắt và không qua sông.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Mã đi một bước thẳng rồi một bước chéo ra ngoài, giống chữ nhật. Từ giữa bàn, Mã tới được tám điểm.",
+        "fen": "4k4/9/9/9/9/4N4/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "d6",
+          "f6",
+          "c5",
+          "g5",
+          "c3",
+          "g3",
+          "d2",
+          "f2"
+        ]
+      },
+      {
+        "kind": "text",
+        "text": "Nếu ô sát bên Mã theo hướng đi có quân đứng, Mã bị cản chân và không đi được về phía đó. Tốt đỏ đứng ngay phía trên nên Mã mất hai điểm phía trên.",
+        "fen": "4k4/9/9/9/4P4/4N4/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "e5",
+          "d6",
+          "f6"
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "3aka3/9/9/3c5/2p6/2N1N4/9/9/4A4/3K5 w - - 0 1",
+        "prompt": "Ăn Pháo đen bằng Mã. Mã nào đi được?",
+        "accept": [
+          "e4d6"
+        ],
+        "correct": "Đúng. Mã bên trái bị Tốt đen cản chân, chỉ Mã giữa ăn được.",
+        "wrong": "Mã đó bị cản chân. Hãy kiểm tra ô ngay phía trên mỗi Mã.",
+        "hint": "Ô ngay phía trên mỗi Mã có trống không?"
+      },
+      {
+        "kind": "text",
+        "text": "Tượng đi chéo đúng hai ô, như chữ điền. Ô giữa đường chéo gọi là mắt tượng; có quân ở đó thì Tượng không đi được. Tượng không qua sông, nên chỉ có bảy điểm đứng.",
+        "fen": "4k4/9/9/9/9/9/9/4B4/9/3K5 w - - 0 1",
+        "highlights": [
+          "c0",
+          "g0",
+          "a2",
+          "e2",
+          "i2",
+          "c4",
+          "g4"
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "3aka3/9/9/9/9/2n6/1N7/B3B4/4A4/3K5 w - - 0 1",
+        "prompt": "Dùng Tượng ăn Mã đen.",
+        "accept": [
+          "e2c4"
+        ],
+        "correct": "Đúng. Tượng giữa đi chéo hai ô, mắt tượng trống.",
+        "wrong": "Tượng đó bị Mã đỏ chặn mắt.",
+        "hint": "Ô nằm giữa đường chéo của mỗi Tượng có trống không?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "1nbakab2/9/9/p3p2r1/8p/6N1N/P8/9/9/R1BAKAB2 w - - 0 1",
+        "prompt": "Đỏ đi. Ăn Xe đen bằng Mã.",
+        "accept": [
+          "g4h6"
+        ],
+        "explanation": "Mã bên phải bị Tốt đen cản chân. Mã còn lại có đường trống và ăn Xe không mất gì.",
+        "hint": "Mã nào có ô cản chân còn trống?"
+      },
+      {
+        "fen": "r1bakab2/9/9/p7p/9/9/P7P/4n4/4AN3/R1BK2B2 w - - 0 1",
+        "prompt": "Đỏ đi. Mã đen đã vào sát cung Tướng đỏ. Ăn nó bằng Tượng.",
+        "accept": [
+          "c0e2"
+        ],
+        "explanation": "Tượng bên phải bị Mã đỏ chặn mắt, chỉ Tượng bên trái ăn được. Tượng là quân phòng thủ, đứng gần Tướng là đúng chỗ.",
+        "hint": "Mắt của Tượng nào còn trống?"
+      }
+    ]
+  },
+  {
+    "id": "pieces-general-advisor-soldier",
+    "module": "pieces",
+    "order": 3,
+    "title": "Tướng, Sĩ và Tốt",
+    "summary": "Tướng và Sĩ không rời cung, hai Tướng không được đối mặt, Tốt qua sông mới được đi ngang.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Tướng đi từng bước ngang hoặc dọc và không ra khỏi cung, ô vuông chín điểm có hai đường chéo. Sĩ đi chéo từng bước, cũng chỉ trong cung.",
+        "fen": "5k3/9/9/9/9/9/9/9/9/3AKA3 w - - 0 1",
+        "highlights": [
+          "d0",
+          "e0",
+          "f0",
+          "d1",
+          "e1",
+          "f1",
+          "d2",
+          "e2",
+          "f2"
+        ]
+      },
+      {
+        "kind": "text",
+        "text": "Hai Tướng không được nhìn thẳng mặt nhau trên một cột mà không có quân nào ở giữa. Vì vậy Tướng đỏ khống chế cả cột của mình: Tướng đen không được bước sang cột đó.",
+        "fen": "3k5/9/9/9/9/9/9/9/9/4K4 w - - 0 1",
+        "highlights": [
+          "e9"
+        ],
+        "arrows": [
+          [
+            "e0",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "3k5/9/9/9/9/9/9/9/3pKp3/9 w - - 0 1",
+        "prompt": "Tướng đỏ bị hai Tốt đen chiếu. Hãy ăn một Tốt.",
+        "accept": [
+          "e1f1"
+        ],
+        "correct": "Đúng. Ăn Tốt bên trái thì Tướng đỏ sẽ nhìn thẳng Tướng đen trên cùng cột, nên không được phép.",
+        "wrong": "Chưa đúng. Nếu ăn Tốt bên trái, hai Tướng sẽ đối mặt nhau.",
+        "hint": "Sau khi ăn, Tướng đỏ có đứng cùng cột với Tướng đen không?"
+      },
+      {
+        "kind": "text",
+        "text": "Tốt chỉ đi thẳng một bước. Sau khi qua sông, Tốt được đi thêm sang ngang, nhưng không bao giờ đi lùi. Tốt bên trái chưa qua sông nên chỉ tiến; Tốt bên phải đã qua sông nên có ba hướng.",
+        "fen": "4k4/9/9/9/6P2/9/2P6/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "c4",
+          "g6",
+          "f5",
+          "h5"
+        ],
+        "arrows": [
+          [
+            "c3",
+            "c4"
+          ],
+          [
+            "g5",
+            "g6"
+          ],
+          [
+            "g5",
+            "f5"
+          ],
+          [
+            "g5",
+            "h5"
+          ]
+        ]
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "r1bakab2/9/9/p8/9/4c4/P2nP3P/9/4A4/2BK2B1R w - - 0 1",
+        "prompt": "Đỏ đi. Tốt giữa chưa qua sông. Nó ăn được quân nào?",
+        "accept": [
+          "e3e4"
+        ],
+        "explanation": "Tốt chưa qua sông chỉ đi thẳng, nên chỉ ăn được Pháo phía trước. Mã đen bên cạnh an toàn với Tốt này.",
+        "hint": "Tốt chưa qua sông được đi những hướng nào?"
+      },
+      {
+        "fen": "1nbakab2/9/9/p7p/4Pr3/9/P8/9/4A4/2BAK1B1R w - - 0 1",
+        "prompt": "Đỏ đi. Tốt đỏ đã qua sông. Ăn quân lớn nhất có thể.",
+        "accept": [
+          "e5f5"
+        ],
+        "explanation": "Tốt qua sông được đi ngang, nên nó ăn Xe đen ngay bên cạnh.",
+        "hint": "Tốt qua sông có thêm hướng đi nào?"
+      }
+    ]
+  },
+  {
+    "id": "values-piece-values",
+    "module": "values",
+    "order": 1,
+    "title": "Giá trị các quân",
+    "summary": "Đếm điểm quân để biết ăn gì và đổi gì: Xe 9, Pháo 4,5, Mã 4, Sĩ và Tượng 2, Tốt 1, Tốt qua sông 2.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Để biết đổi quân có lợi hay không, người chơi quy ước điểm: Xe 9, Pháo 4,5, Mã 4, Sĩ 2, Tượng 2, Tốt 1. Tốt đã qua sông mạnh hơn, tính khoảng 2. Tướng không có điểm vì mất Tướng là thua."
+      },
+      {
+        "kind": "text",
+        "text": "Cộng điểm hai bên để biết ai đang hơn quân. Ví dụ: mất một Xe để lấy Pháo và Mã là bỏ 9 lấy 8,5, gần như ngang nhau. Mất Xe để lấy một Pháo là lỗ 4,5."
+      },
+      {
+        "kind": "move",
+        "fen": "3aka3/9/2r3c2/4N4/9/9/9/9/4A4/3K5 w - - 0 1",
+        "prompt": "Mã đỏ đang nhắm cả Xe và Pháo đen. Ăn quân nào?",
+        "accept": [
+          "e6c7"
+        ],
+        "correct": "Đúng. Xe đáng 9, Pháo chỉ 4,5.",
+        "wrong": "Quân đó ít giá trị hơn. Hãy so điểm hai quân.",
+        "hint": "Xe và Pháo, quân nào nhiều điểm hơn?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2bakab2/3r5/9/p3p3p/3R3c1/9/P7P/9/9/2BAKAB2 w - - 0 1",
+        "prompt": "Đỏ đi. Xe đỏ ăn được Xe hoặc Pháo của Đen. Chọn nước lợi nhất.",
+        "accept": [
+          "d5d8"
+        ],
+        "explanation": "Cả hai quân đen đều không được bảo vệ. Xe đáng 9, Pháo đáng 4,5, nên ăn Xe.",
+        "hint": "Quân nào giá trị cao hơn?"
+      },
+      {
+        "fen": "2bakab2/9/7r1/p3p3p/1Rn6/7p1/8P/7C1/9/2BAKAB2 w - - 0 1",
+        "prompt": "Đỏ đi. Pháo đỏ ăn được Xe, Xe đỏ ăn được Mã. Chọn nước lợi nhất.",
+        "accept": [
+          "h2h7"
+        ],
+        "explanation": "Pháo nhảy qua Tốt đen làm ngòi, ăn Xe được 9 điểm. Ăn Mã chỉ được 4.",
+        "hint": "Xe đen hay Mã đen đáng giá hơn?"
+      }
+    ]
+  },
+  {
+    "id": "values-trades",
+    "module": "values",
+    "order": 2,
+    "title": "Đổi quân có lợi",
+    "summary": "Đổi quân rẻ lấy quân đắt là lời; Pháo mạnh khi bàn còn đông quân, Mã mạnh dần khi vào tàn cuộc.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Đổi quân là hai bên ăn qua lại. Hãy cộng điểm: bỏ Pháo 4,5 để lấy Xe 9 là lời 4,5; bỏ Xe để lấy Pháo là lỗ 4,5. Trước khi ăn một quân được bảo vệ, hãy hỏi: quân của mình bị ăn lại có rẻ hơn quân mình ăn không?"
+      },
+      {
+        "kind": "move",
+        "fen": "1nbakab2/9/Ccr6/9/9/9/9/9/4A4/3K3R1 w - - 0 1",
+        "prompt": "Xe đen được Mã bảo vệ. Pháo đỏ ăn Xe có lời không? Nếu lời, hãy ăn.",
+        "accept": [
+          "a7c7"
+        ],
+        "correct": "Đúng. Mã đen ăn lại Pháo, nhưng Đỏ bỏ 4,5 lấy 9.",
+        "wrong": "Pháo đỏ đang có ngòi để ăn Xe. Bỏ Pháo lấy Xe là lời.",
+        "hint": "Pháo đỏ có ngòi nào trên hàng ngang không?"
+      },
+      {
+        "kind": "text",
+        "text": "Điểm quân thay đổi theo ván cờ. Đầu ván nhiều quân, Pháo dễ tìm ngòi nên mạnh. Cuối ván ít quân, Pháo khó tìm ngòi, còn Mã ít bị cản chân nên mạnh dần. Khi sắp vào tàn cuộc, giữ Mã thường tốt hơn giữ Pháo."
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "1nbakab2/9/2r6/p3p3p/9/9/P1P6/2C6/9/3AKABNR w - - 0 1",
+        "prompt": "Đỏ đi. Xe đen được Mã bảo vệ. Tìm nước đổi có lợi.",
+        "accept": [
+          "c2c7"
+        ],
+        "explanation": "Pháo ăn Xe, Mã đen ăn lại Pháo. Đỏ bỏ 4,5 lấy 9, lời gần nửa Xe.",
+        "hint": "Bỏ Pháo lấy Xe thì lời hay lỗ?"
+      },
+      {
+        "fen": "2bakab2/4n4/6r2/p1p5p/5N3/9/R3P3P/9/9/2BAKAB2 w - - 0 1",
+        "prompt": "Đỏ đi. Xe đen được Mã bảo vệ. Tìm nước đổi có lợi.",
+        "accept": [
+          "f5g7"
+        ],
+        "explanation": "Mã đỏ ăn Xe, Mã đen ăn lại. Đỏ bỏ 4 lấy 9.",
+        "hint": "Quân nào của Đỏ chạm tới Xe đen?"
+      }
+    ]
+  },
+  {
+    "id": "tactics-fork",
+    "module": "tactics",
+    "order": 1,
+    "title": "Bắt đôi",
+    "summary": "Một nước đe dọa hai quân cùng lúc; đối phương chỉ cứu được một.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Bắt đôi là một nước đe dọa hai quân cùng lúc. Đối phương chỉ cứu được một quân, quân kia mất. Ở đây Xe đỏ nhắm cùng lúc Mã và Pháo đen trên một hàng ngang.",
+        "fen": "2baka2r/9/2nR2c2/p7p/9/9/P1P5P/7N1/4A4/2BK1AB2 b - - 1 1",
+        "highlights": [
+          "c7",
+          "g7"
+        ],
+        "arrows": [
+          [
+            "d7",
+            "c7"
+          ],
+          [
+            "d7",
+            "g7"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bakab2/9/1c7/p1p2N1rp/9/9/P1P3P2/1C7/4A4/R1B1KAB2 w - - 0 1",
+        "prompt": "Tìm nước Mã chiếu Tướng và đồng thời nhắm Xe đen.",
+        "accept": [
+          "f6g8"
+        ],
+        "reply": "e9e8",
+        "correct": "Đúng. Mã chiếu nên Đen phải lo cứu Tướng trước.",
+        "wrong": "Chưa phải. Hãy tìm ô Mã vừa chiếu Tướng vừa nhắm Xe.",
+        "hint": "Ô nào sát cung Tướng đen mà Mã nhảy tới được?"
+      },
+      {
+        "kind": "move",
+        "fen": "2ba1ab2/4k1N2/1c7/p1p4rp/9/9/P1P3P2/1C7/4A4/R1B1KAB2 w - - 2 2",
+        "prompt": "Tướng đen đã chạy. Giờ ăn Xe.",
+        "accept": [
+          "g8h6"
+        ],
+        "correct": "Đúng. Bắt đôi có chiếu là mạnh nhất, vì đối phương không có thời gian cứu quân.",
+        "wrong": "Xe đen vẫn đang bị Mã nhắm. Ăn nó.",
+        "hint": "Mã đang nhắm quân nào?"
+      },
+      {
+        "kind": "move",
+        "fen": "2baka2r/9/2n3c2/p7p/9/9/P1P5P/3R3N1/4A4/2BK1AB2 w - - 0 1",
+        "prompt": "Xe đỏ có thể đứng vào một ô nhắm cả Mã lẫn Pháo đen. Tìm ô đó.",
+        "accept": [
+          "d2d7"
+        ],
+        "correct": "Đúng. Xe nhắm Mã bên trái và Pháo bên phải, Đen chỉ cứu được một quân.",
+        "wrong": "Nước đó chỉ dọa một quân hoặc không dọa gì. Tìm hàng ngang có cả hai quân.",
+        "hint": "Mã đen và Pháo đen cùng nằm trên hàng ngang nào?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2bakabr1/9/9/p2c1n2p/4P4/9/P8/8R/4A4/R1BK1AB2 w - - 0 1",
+        "prompt": "Đỏ đi. Tốt đỏ có thể bắt đôi.",
+        "accept": [
+          "e5e6"
+        ],
+        "explanation": "Tốt tiến một bước, nhắm cả Pháo và Mã đen hai bên. Đen chỉ cứu được một quân.",
+        "hint": "Tốt qua sông ăn được những hướng nào?"
+      },
+      {
+        "fen": "2bakab2/9/6c2/pr6p/4N4/9/P1P5P/9/4A4/R1BK1AB2 w - - 0 1",
+        "prompt": "Đỏ đi. Tìm nước Mã chiếu Tướng và bắt Xe.",
+        "accept": [
+          "e5d7"
+        ],
+        "explanation": "Mã nhảy vào góc cung chiếu Tướng. Tướng phải chạy, rồi Mã ăn Xe.",
+        "hint": "Từ góc cung, Mã nhắm được những ô nào?"
+      }
+    ]
+  },
+  {
+    "id": "tactics-pin",
+    "module": "tactics",
+    "order": 2,
+    "title": "Ghim quân",
+    "summary": "Quân bị ghim không dám rời chỗ vì sau lưng là Tướng; hãy tấn công nó.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Ghim là khi một quân không được đi vì sau lưng nó là Tướng. Nếu nó rời chỗ, Tướng bị chiếu, nên nước đi đó không hợp lệ. Quân bị ghim gần như đứng yên, rất dễ bị ăn.",
+        "fen": "r2a1a3/4k4/9/p3n3p/2P6/9/9/4R4/4A4/2BK5 b - - 1 1",
+        "highlights": [
+          "e6",
+          "e8"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e8"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "r2a1a3/4k4/9/p3n3p/2P6/9/9/8R/4A4/2BK5 w - - 0 1",
+        "prompt": "Đỏ đi. Đưa Xe vào cột giữa để ghim Mã đen vào Tướng.",
+        "accept": [
+          "i2e2"
+        ],
+        "reply": "e8e9",
+        "correct": "Đúng. Mã đen không được chạy vì Tướng đứng sau lưng.",
+        "wrong": "Chưa phải. Hãy đặt Xe lên cùng cột với Mã và Tướng đen.",
+        "hint": "Mã đen và Tướng đen cùng đứng trên cột nào?"
+      },
+      {
+        "kind": "move",
+        "fen": "r2aka3/9/9/p3n3p/2P6/9/9/4R4/4A4/2BK5 w - - 2 2",
+        "prompt": "Mã đen vẫn bị ghim và không ai bảo vệ. Ăn nó.",
+        "accept": [
+          "e2e6"
+        ],
+        "correct": "Đúng. Ghim rồi ăn: quân bị ghim không chạy được.",
+        "wrong": "Mã đen đang đứng yên chờ bị ăn. Hãy ăn nó.",
+        "hint": "Xe đỏ đang nhắm quân nào trên cột giữa?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2baka3/9/9/r3n3p/5P3/9/P8/4R4/4A4/1N1K5 w - - 0 1",
+        "prompt": "Đỏ đi. Mã đen bị Xe đỏ ghim. Tăng thêm sức ép để ăn nó.",
+        "accept": [
+          "f5f6"
+        ],
+        "explanation": "Tốt tiến lên nhắm Mã từ bên cạnh. Mã không chạy được vì bị ghim, còn Xe đen chỉ bảo vệ một lần. Đen sẽ mất Mã.",
+        "hint": "Quân rẻ nào của Đỏ có thể tấn công Mã?"
+      },
+      {
+        "fen": "1r1akab2/9/4n4/p5c1R/9/9/P8/4R4/4A4/1N1K5 w - - 0 1",
+        "prompt": "Đỏ đi. Pháo đen tưởng được Mã bảo vệ. Ăn nó.",
+        "accept": [
+          "i6g6"
+        ],
+        "explanation": "Mã đen bị Xe đỏ ghim trên cột giữa nên không ăn lại được. Xe ăn Pháo miễn phí.",
+        "hint": "Nếu Mã đen ăn lại, Tướng đen có bị chiếu không?"
+      }
+    ]
+  },
+  {
+    "id": "tactics-cannon-screen",
+    "module": "tactics",
+    "order": 3,
+    "title": "Đòn Pháo và ngòi",
+    "summary": "Pháo cần đúng một ngòi: tự tạo ngòi để chiếu, hoặc mượn quân đối phương làm ngòi để ăn quân.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Pháo cần đúng một ngòi để ăn hoặc chiếu. Có hai cách dùng: đưa quân nhà vào giữa Pháo và Tướng đối phương để Pháo chiếu, hoặc mượn chính quân đối phương làm ngòi để ăn quân đứng sau.",
+        "fen": "2bak1b2/9/5ar2/p7p/9/5N3/P8/4C4/4A4/R2K5 w - - 0 1",
+        "highlights": [
+          "e2",
+          "e9"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bak1b2/9/5ar2/p7p/9/5N3/P8/4C4/4A4/R2K5 w - - 0 1",
+        "prompt": "Đỏ đi. Đưa Mã lên cột giữa làm ngòi cho Pháo chiếu, đồng thời Mã nhắm Xe đen.",
+        "accept": [
+          "f4e6"
+        ],
+        "reply": "g9e7",
+        "correct": "Đúng. Pháo chiếu nhờ ngòi là Mã. Đen phải chặn chiếu, Xe không kịp chạy.",
+        "wrong": "Chưa phải. Hãy cho Mã đứng giữa Pháo và Tướng đen.",
+        "hint": "Ô nào trên cột giữa Mã nhảy tới được?"
+      },
+      {
+        "kind": "move",
+        "fen": "2bak4/9/4bar2/p3N3p/9/9/P8/4C4/4A4/R2K5 w - - 2 2",
+        "prompt": "Đen đã chặn bằng Tượng. Giờ ăn Xe.",
+        "accept": [
+          "e6g7"
+        ],
+        "correct": "Đúng. Một nước vừa chiếu vừa dọa quân thường thắng quân.",
+        "wrong": "Xe đen vẫn đang bị Mã nhắm. Ăn nó.",
+        "hint": "Mã đang nhắm quân nào?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2bakabr1/9/7n1/p7p/9/9/P7P/7C1/4A4/R2K5 w - - 0 1",
+        "prompt": "Đỏ đi. Pháo đỏ ăn được quân lớn của Đen.",
+        "accept": [
+          "h2h9"
+        ],
+        "explanation": "Mã đen làm ngòi, Pháo nhảy qua ăn Xe ở góc. Không quân đen nào ăn lại được.",
+        "hint": "Trên cột của Pháo có ngòi nào không?"
+      },
+      {
+        "fen": "2bakab2/9/9/p7p/9/1C1n2r2/P8/9/4A4/R2K5 w - - 0 1",
+        "prompt": "Đỏ đi. Dùng Pháo ăn Xe đen trên hàng ngang.",
+        "accept": [
+          "b4g4"
+        ],
+        "explanation": "Mã đen đứng giữa làm ngòi. Pháo nhảy qua ăn Xe.",
+        "hint": "Đếm số quân nằm giữa Pháo đỏ và Xe đen."
+      }
+    ]
+  },
+  {
+    "id": "tactics-discovered-check",
+    "module": "tactics",
+    "order": 4,
+    "title": "Chiếu mở",
+    "summary": "Quân chắn đường Xe hoặc Pháo nhà rời đi để chiếu, và nhân lúc đó ăn quân.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Chiếu mở: một quân đứng chắn đường của Xe hoặc Pháo nhà mình. Khi quân đó rời đi, quân phía sau chiếu Tướng. Đối phương phải lo chống chiếu, nên quân vừa đi được tự do ăn quân.",
+        "fen": "2bakab2/9/9/p7p/9/2r6/4N3P/B8/4R4/3K5 w - - 0 1",
+        "highlights": [
+          "e3"
+        ],
+        "arrows": [
+          [
+            "e1",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bakab2/9/9/p7p/9/2r6/4N3P/B8/4R4/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Cho Mã rời cột giữa để Xe chiếu, đồng thời ăn Xe đen.",
+        "accept": [
+          "e3c4"
+        ],
+        "correct": "Đúng. Xe chiếu mở, Mã ăn Xe. Đen phải chống chiếu và mất Xe.",
+        "wrong": "Chưa phải. Mã phải rời cột giữa và ăn được quân.",
+        "hint": "Mã nhảy tới đâu để ăn được quân?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2bakab2/9/6r2/p3N3p/4P4/9/9/4C4/4A4/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Có hai quân đỏ đứng giữa Pháo và Tướng đen. Bỏ một quân đi để Pháo chiếu, và ăn quân.",
+        "accept": [
+          "e6g7"
+        ],
+        "explanation": "Mã ăn Xe. Pháo còn đúng một ngòi là Tốt nên chiếu Tướng. Đen phải chống chiếu.",
+        "hint": "Pháo cần mấy ngòi để chiếu?"
+      },
+      {
+        "fen": "2bakab2/9/9/8p/9/r1p1C4/8P/9/4R4/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Pháo đỏ đang chắn Xe đỏ. Dùng chiếu mở để ăn Xe đen.",
+        "accept": [
+          "e4a4"
+        ],
+        "explanation": "Pháo nhảy qua Tốt đen ăn Xe, Xe đỏ phía sau chiếu Tướng.",
+        "hint": "Pháo ăn được quân nào trên hàng ngang?"
+      }
+    ]
+  },
+  {
+    "id": "mates-horse-patterns",
+    "module": "mates",
+    "order": 1,
+    "title": "Sát cục với Mã",
+    "summary": "Ba thế chiếu hết có Mã: Mã ngọa tào, Quải giác mã và Mã hậu pháo.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Mã ngọa tào: Mã đứng sát cạnh cung đối phương, ngay trước chỗ Tượng đứng ban đầu, và chiếu Tướng ở giữa đáy. Một quân khác khóa ô Tướng có thể chạy lên.",
+        "fen": "2bakab2/R5N2/1n7/2p1P3p/9/r8/9/9/4A4/2BK1A3 b - - 1 1",
+        "highlights": [
+          "g8",
+          "e8"
+        ],
+        "arrows": [
+          [
+            "g8",
+            "e9"
+          ],
+          [
+            "a8",
+            "e8"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bakab2/R8/1n6N/2p1P3p/9/r8/9/9/4A4/2BK1A3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Mã ngọa tào.",
+        "accept": [
+          "i7g8"
+        ],
+        "correct": "Chiếu hết. Hai Sĩ đen tự chặn hai bên, Xe đỏ khóa ô phía trên Tướng.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Ô nào sát cạnh cung, ngay trước Tượng đen, Mã nhảy tới được?"
+      },
+      {
+        "kind": "text",
+        "text": "Quải giác mã: Mã đứng ở góc cung đối phương và chiếu. Thế này hay gặp khi hai Sĩ đen đứng hai bên Tướng, tự chặn đường chạy.",
+        "fen": "2bakab2/9/3NP4/6p2/9/9/9/r8/4A3R/3A1K3 b - - 1 1",
+        "highlights": [
+          "d7"
+        ],
+        "arrows": [
+          [
+            "d7",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bakab2/9/4P4/6p2/2N6/9/9/r8/4A3R/3A1K3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Mã ở góc cung.",
+        "accept": [
+          "c5d7"
+        ],
+        "correct": "Chiếu hết. Tốt đỏ khóa ô phía trên Tướng, hai Sĩ chặn hai bên.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Góc cung nào Mã nhảy tới được mà chiếu Tướng?"
+      },
+      {
+        "kind": "text",
+        "text": "Mã hậu pháo: Mã đứng ngay trước Tướng đối phương trên cùng cột, Pháo đứng phía sau Mã. Mã vừa làm ngòi cho Pháo, vừa khóa hai ô bên cạnh Tướng.",
+        "fen": "rnb1k1b2/9/4N4/p8/9/9/9/4C4/4A4/3K4R b - - 1 1",
+        "highlights": [
+          "e7",
+          "d9",
+          "f9"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "rnb1k1b2/9/9/p8/5N3/9/9/4C4/4A4/3K4R w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Mã hậu pháo.",
+        "accept": [
+          "f5e7"
+        ],
+        "correct": "Chiếu hết. Pháo chiếu qua ngòi Mã, Mã khóa hai ô bên cạnh, Tướng đen tiến lên vẫn nằm trên đường Pháo.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Ô nào trên cột giữa Mã nhảy tới được?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2bakab2/9/9/pN4P1p/9/1r7/7R1/9/4A4/3K1A3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết trong hai nước. Bắt đầu bằng Mã ngọa tào.",
+        "accept": [
+          "b6c8"
+        ],
+        "explanation": "Mã ngọa tào chiếu, Tướng đen chỉ còn cách tiến lên. Sau đó Xe đỏ sang hàng đó chiếu hết, vì Mã đã khóa mọi ô còn lại.",
+        "hint": "Mã nhảy tới ô sát cạnh cung, ngay trước Tượng đen bên nào?"
+      },
+      {
+        "fen": "2bakab2/8R/9/p8/2P3N2/9/9/1r7/4A4/3AK4 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết.",
+        "accept": [
+          "g5f7"
+        ],
+        "explanation": "Quải giác mã: Mã vào góc cung chiếu. Hai Sĩ chặn hai bên, Xe đỏ khóa ô phía trên Tướng.",
+        "hint": "Góc cung nào Mã nhảy tới được?"
+      },
+      {
+        "fen": "2bk2br1/9/3N1a3/8p/9/9/9/7C1/R8/4K4 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết.",
+        "accept": [
+          "h2d2"
+        ],
+        "explanation": "Mã hậu pháo: Pháo sang cột của Tướng đen, đứng sau Mã. Mã làm ngòi và khóa ô bên cạnh, Tướng đỏ khóa cột giữa.",
+        "hint": "Pháo cần đứng ở cột nào để Mã làm ngòi?"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Mã ngọa tào: xiangqi.com, The Elbow Horse Checkmate",
+        "url": "https://xiangqi.com/strategy/elbow-horse"
+      },
+      {
+        "name": "Quải giác mã: xiangqi.com, Palcorner Horse",
+        "url": "https://xiangqi.com/strategy/palcorner-horse"
+      },
+      {
+        "name": "Mã hậu pháo: Cờ Tướng Việt, Mã hậu Pháo",
+        "url": "https://cotuongviet.com/ma-hau-phao"
+      },
+      {
+        "name": "Tên gọi các sát pháp: zigavn, Thuật ngữ cờ tướng",
+        "url": "https://zigavn.com/co/thuat-ngu-co-tuong"
+      }
+    ]
+  },
+  {
+    "id": "mates-cannon-patterns",
+    "module": "mates",
+    "order": 2,
+    "title": "Sát cục với Pháo",
+    "summary": "Ba thế chiếu hết dựa vào Pháo: Pháo trùng, Muộn cung và Thiết môn xuyên.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Pháo trùng: hai Pháo đứng cùng một cột với Tướng đối phương, Pháo trước làm ngòi cho Pháo sau. Đen chặn giữa Pháo trước và Tướng thì quân chặn lại thành ngòi cho Pháo trước.",
+        "fen": "2bakab2/9/9/pr7/4C4/9/9/4C4/8R/3K5 b - - 1 1",
+        "highlights": [
+          "e5",
+          "e2"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bakab2/9/9/pr7/4C4/9/9/1C7/8R/3K5 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Pháo trùng.",
+        "accept": [
+          "b2e2"
+        ],
+        "correct": "Chiếu hết. Hai Sĩ đen chặn hai bên, Tướng tiến lên vẫn bị Pháo chiếu.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Pháo nào đứng sau được Pháo đang ở cột giữa?"
+      },
+      {
+        "kind": "text",
+        "text": "Muộn cung: Tướng bị chính quân nhà vây kín, Pháo chiếu dọc hàng đáy, lấy một Sĩ làm ngòi. Sĩ ngòi không đi đâu được vì Sĩ kia chiếm chỗ.",
+        "fen": "2Cak1b2/4a4/8b/p8/9/9/9/7Nr/9/5K3 b - - 1 1",
+        "highlights": [
+          "d9",
+          "e8"
+        ],
+        "arrows": [
+          [
+            "c9",
+            "f9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "3ak1b2/4a4/8b/p8/9/9/9/2C4Nr/9/5K3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Muộn cung.",
+        "accept": [
+          "c2c9"
+        ],
+        "correct": "Chiếu hết. Sĩ làm ngòi không rời được, Tướng sang bên kia vẫn nằm trên đường Pháo.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Pháo lên hàng đáy ở đâu để có một Sĩ làm ngòi?"
+      },
+      {
+        "kind": "text",
+        "text": "Thiết môn xuyên: Pháo đầu ghim quân ở cột giữa, Tướng nhà đứng ở cột bên cạnh để khóa cột đó, rồi Xe hoặc Tốt vào chiếu hết ở hàng đáy.",
+        "fen": "2bakR3/4a4/4b4/p7P/9/9/9/4C4/r8/5K3 b - - 1 1",
+        "highlights": [
+          "e7",
+          "e8"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e8"
+          ],
+          [
+            "f0",
+            "f9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bak4/4a4/4b4/p7P/9/5R3/9/4C4/r8/5K3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Thiết môn xuyên.",
+        "accept": [
+          "f4f9"
+        ],
+        "correct": "Chiếu hết. Tướng đen không ăn Xe được vì sẽ đối mặt Tướng đỏ. Sĩ giữa ăn Xe thì Pháo đầu chiếu.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Xe vào hàng đáy ở cột nào thì được Tướng đỏ bảo vệ?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "2bakab2/9/7n1/p8/7C1/9/2N6/4C4/r3A4/5K3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết.",
+        "accept": [
+          "h5e5"
+        ],
+        "explanation": "Pháo trùng: Pháo thứ hai vào đứng trước, làm ngòi cho Pháo sau. Đen không có cách chặn giữa hai Pháo.",
+        "hint": "Pháo nào có thể vào cột giữa?"
+      },
+      {
+        "fen": "2b1ka3/4a4/9/8p/2b6/6C2/9/rN7/9/3K5 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết.",
+        "accept": [
+          "g4g9"
+        ],
+        "explanation": "Muộn cung: Pháo lên hàng đáy, lấy Sĩ bên phải làm ngòi. Sĩ ngòi không đi được, Tướng không có ô chạy.",
+        "hint": "Pháo lên hàng đáy ở cột nào?"
+      },
+      {
+        "fen": "2P1kab2/4a4/4b4/8p/9/9/R8/4C4/8r/3K5 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết.",
+        "accept": [
+          "c9d9"
+        ],
+        "explanation": "Thiết môn xuyên bằng Tốt: Tốt sang cột có Tướng đỏ, Tướng đen không ăn được vì sẽ đối mặt Tướng đỏ. Sĩ giữa bị Pháo đầu ghim.",
+        "hint": "Tốt sang cột nào thì được Tướng đỏ bảo vệ?"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Pháo trùng: Cờ Tướng Việt, Trùng Pháo sát cục",
+        "url": "https://cotuongviet.com/trung-phao-sat-cuc"
+      },
+      {
+        "name": "Pháo trùng: xiangqi.com, The Double Cannon Checkmate",
+        "url": "https://xiangqi.com/strategy/double-cannon"
+      },
+      {
+        "name": "Muộn cung: xiangqi.com, Smothered Cannon Checkmate",
+        "url": "https://www.xiangqi.com/strategy/smothered-cannon-checkmate"
+      },
+      {
+        "name": "Thiết môn xuyên: VnExpress, Vì sao cờ tướng có nhiều rào cản luật lệ",
+        "url": "https://vnexpress.net/vi-sao-co-tuong-co-nhieu-rao-can-luat-le-4954257.html"
+      },
+      {
+        "name": "Thiết môn xuyên (Iron Bolt): xiangqi.com, Checkmate Strategies",
+        "url": "https://www.xiangqi.com/articles/checkmate-strategies"
+      },
+      {
+        "name": "Tên gọi các sát pháp: zigavn, Thuật ngữ cờ tướng",
+        "url": "https://zigavn.com/co/thuat-ngu-co-tuong"
+      }
+    ]
+  },
+  {
+    "id": "mates-chariot-general-patterns",
+    "module": "mates",
+    "order": 3,
+    "title": "Sát cục với Xe và Tướng",
+    "summary": "Ba thế chiếu hết: Song xa, Đại đao oán tâm và Bạch diện tướng.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Song xa: một Xe khóa hàng ngang trước mặt Tướng, Xe kia chiếu ở hàng đáy. Tướng không tiến được, đi ngang vẫn nằm trên đường Xe.",
+        "fen": "1R2k1b2/R8/8b/p8/9/9/9/9/r8/3K5 b - - 1 1",
+        "highlights": [
+          "e8"
+        ],
+        "arrows": [
+          [
+            "a8",
+            "i8"
+          ],
+          [
+            "b9",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "4k1b2/R8/8b/p8/9/9/9/9/rR7/3K5 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Song xa.",
+        "accept": [
+          "b1b9"
+        ],
+        "correct": "Chiếu hết. Xe trên khóa hàng trước mặt, Xe dưới chiếu ở hàng đáy.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Xe nào chưa dùng tới có thể lên hàng đáy?"
+      },
+      {
+        "kind": "text",
+        "text": "Đại đao oán tâm: Xe lao vào ăn Sĩ giữa cung, chấp nhận bị ăn lại, để phá thế phòng thủ và mở đường cho quân khác chiếu hết.",
+        "fen": "2b1ka3/4a4/6N2/p8/2b6/9/4R4/8R/r8/3K5 w - - 0 1",
+        "highlights": [
+          "e8"
+        ],
+        "arrows": [
+          [
+            "e3",
+            "e8"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2b1ka3/4a4/6N2/p8/2b6/9/4R4/8R/r8/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Xe lao vào ăn Sĩ giữa.",
+        "accept": [
+          "e3e8"
+        ],
+        "reply": "f9e8",
+        "correct": "Đúng. Tướng đen không ăn Xe được vì Mã đỏ bảo vệ, Sĩ phải ăn lại và bỏ trống một góc.",
+        "wrong": "Chưa phải. Hãy hy sinh Xe vào Sĩ giữa cung.",
+        "hint": "Quân đen nào đang đứng giữa cung?"
+      },
+      {
+        "kind": "move",
+        "fen": "2b1k4/4a4/6N2/p8/2b6/9/9/8R/r8/3K5 w - - 0 2",
+        "prompt": "Góc cung đã trống. Đưa Xe còn lại lên hàng đáy chiếu.",
+        "accept": [
+          "i2i9"
+        ],
+        "reply": "e8f9",
+        "correct": "Đúng. Đen phải lùi Sĩ về chặn.",
+        "wrong": "Hãy chiếu bằng Xe ở hàng đáy.",
+        "hint": "Xe nào lên được hàng đáy?"
+      },
+      {
+        "kind": "move",
+        "fen": "2b1ka2R/9/6N2/p8/2b6/9/9/9/r8/3K5 w - - 2 3",
+        "prompt": "Kết thúc: chiếu hết.",
+        "accept": [
+          "i9f9"
+        ],
+        "correct": "Chiếu hết. Mã bảo vệ Xe và khóa ô phía trên Tướng, Tướng đỏ khóa cột bên kia.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Sĩ đen vừa về chặn có được bảo vệ không?"
+      },
+      {
+        "kind": "text",
+        "text": "Bạch diện tướng: Tướng nhà đứng ở cột giữa, khóa luôn cột đó vì hai Tướng không được đối mặt. Chỉ cần thêm một Xe hoặc Tốt chiếu là đủ.",
+        "fen": "2bk2b2/9/9/p8/9/9/3R5/9/r8/4K4 b - - 1 1",
+        "highlights": [
+          "e9"
+        ],
+        "arrows": [
+          [
+            "e0",
+            "e9"
+          ],
+          [
+            "d3",
+            "d9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "2bk2b2/9/9/p8/9/9/7R1/9/r8/4K4 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết bằng Bạch diện tướng.",
+        "accept": [
+          "h3d3"
+        ],
+        "correct": "Chiếu hết. Tướng đen không sang cột giữa được vì sẽ đối mặt Tướng đỏ.",
+        "wrong": "Nước này chưa chiếu hết. Đen vẫn còn đường thoát hoặc chặn được.",
+        "hint": "Xe chiếu theo cột nào?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "4k1b2/9/9/2p1P3p/6b2/8r/9/1R7/R3A4/3K5 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết trong hai nước.",
+        "accept": [
+          "a1a9",
+          "b2b9"
+        ],
+        "explanation": "Song xa thác: một Xe chiếu ở hàng đáy, Tướng phải tiến lên, Xe kia chiếu ở hàng trên. Tốt đỏ khóa đường chạy tiếp.",
+        "hint": "Xe nào lên được hàng đáy để chiếu?"
+      },
+      {
+        "fen": "3ak1bn1/4a4/2N6/8p/6b2/4R4/R8/9/8r/5K3 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết trong ba nước.",
+        "accept": [
+          "e4e8"
+        ],
+        "explanation": "Đại đao oán tâm: Xe ăn Sĩ giữa, Mã đỏ bảo vệ nên Tướng không ăn lại được. Sĩ ăn Xe thì góc cung trống, Xe kia lên hàng đáy chiếu, rồi ăn luôn Sĩ quay về chặn.",
+        "hint": "Quân nào của Đen đang đứng giữa cung?"
+      },
+      {
+        "fen": "2bk1a3/9/1N1P5/8p/9/9/9/8r/9/4K4 w - - 0 1",
+        "prompt": "Đỏ đi và chiếu hết.",
+        "accept": [
+          "d7d8"
+        ],
+        "explanation": "Bạch diện tướng: Tốt tiến lên chiếu, Mã bảo vệ Tốt, Tướng đỏ khóa cột giữa.",
+        "hint": "Tốt nào chiếu được Tướng đen?"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Song xa: Cờ Tướng Việt, Những thế sát cục thường gặp",
+        "url": "https://cotuongviet.com/sat-cuc-thuong-gap"
+      },
+      {
+        "name": "Song xa: xiangqi.com, The Double Chariot Checkmate",
+        "url": "https://www.xiangqi.com/strategy/double-chariot"
+      },
+      {
+        "name": "Đại đao oán tâm: zigavn, Thuật ngữ cờ tướng",
+        "url": "https://zigavn.com/co/thuat-ngu-co-tuong"
+      },
+      {
+        "name": "Đại đao oán tâm (Throat Cutting): xiangqi.com, Checkmate Strategies",
+        "url": "https://www.xiangqi.com/articles/checkmate-strategies"
+      },
+      {
+        "name": "Bạch diện tướng: Cờ Tướng Việt, Bạch diện tướng",
+        "url": "https://cotuongviet.com/bach-dien-tuong"
+      },
+      {
+        "name": "Bạch diện tướng: xiangqi.com, The White-Faced General",
+        "url": "https://www.xiangqi.com/strategy/white-faced-general"
+      }
+    ]
+  },
+  {
+    "id": "openings-principles",
+    "module": "openings",
+    "order": 1,
+    "title": "Nguyên tắc khai cuộc",
+    "summary": "Ra quân nhanh, giữ cột giữa, bảo vệ Tốt đầu và không để quân chưa ra bị ăn miễn phí.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Đầu ván có ba việc: ra quân nhanh (Mã, Xe, Pháo), giữ cột giữa, và không đi một quân nhiều lần khi chưa cần. Xe mạnh nhất nhưng nằm ở góc thì vô dụng, nên Mã thường nhảy ra trước để mở đường cho Xe.",
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "prompt": "Mở đầu bằng Pháo đầu: đưa một Pháo vào cột giữa, nhắm Tốt đầu của Đen.",
+        "accept": [
+          "h2e2",
+          "b2e2"
+        ],
+        "reply": "h9g7",
+        "correct": "Đúng. Nước quen thuộc nhất là Pháo 2 bình 5. Đen lên Mã bảo vệ Tốt đầu.",
+        "wrong": "Chưa phải. Hãy đưa Pháo vào cột giữa.",
+        "hint": "Cột nào là cột giữa?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "prompt": "Ra Mã để bảo vệ Tốt đầu và mở đường cho Xe.",
+        "accept": [
+          "h0g2",
+          "b0c2"
+        ],
+        "reply": "i9h9",
+        "correct": "Đúng. Mã ra trước, Xe sẽ theo đường Mã vừa mở.",
+        "wrong": "Chưa phải. Hãy ra một Mã.",
+        "hint": "Mã nào nhảy lên bảo vệ được Tốt đầu?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabr1/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R w - - 4 3",
+        "prompt": "Ra Xe theo đường Mã vừa mở.",
+        "accept": [
+          "i0h0"
+        ],
+        "reply": "b9c7",
+        "correct": "Đúng. Xe ra cột trống, sẵn sàng tham chiến.",
+        "wrong": "Chưa phải. Xe ở góc vẫn chưa ra.",
+        "hint": "Xe nào có đường đi sang cột bên cạnh?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "rnbakab1r/9/6nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RcBAKAB1R w - - 0 3",
+        "prompt": "Pháo đen vừa nhảy qua Pháo đỏ ăn Mã đỏ ở nhà. Đi nước tốt nhất.",
+        "accept": [
+          "a0b0"
+        ],
+        "explanation": "Xe bắt lại Pháo ngay. Mã chưa ra vẫn có Xe bảo vệ, nên đổi Mã lấy Pháo là ngang ngửa. Không bắt lại thì mất trắng một Mã.",
+        "hint": "Quân nào của Đỏ ăn được Pháo đen?"
+      },
+      {
+        "fen": "r1bakabnr/9/nc5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "prompt": "Đen ra Mã ra biên, bỏ trống Tốt đầu. Phạt nước đó.",
+        "accept": [
+          "e2e6"
+        ],
+        "explanation": "Pháo đầu nhảy qua Tốt đỏ ăn Tốt đầu của Đen. Tốt đầu không được bảo vệ thì mất miễn phí.",
+        "hint": "Tốt đầu của Đen có quân nào bảo vệ không?"
+      }
+    ]
+  },
+  {
+    "id": "openings-central-cannon-screen-horses",
+    "module": "openings",
+    "order": 2,
+    "title": "Pháo đầu đối Bình phong mã",
+    "summary": "Đỏ đặt Pháo đầu nhắm Tốt đầu; Đen lên hai Mã như tấm bình phong bảo vệ trung lộ.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Pháo đầu là khai cuộc phổ biến nhất: Pháo vào cột giữa nhắm Tốt đầu và Tướng đen. Bình phong mã là cách đáp vững chắc: Đen lên cả hai Mã che trung lộ, rồi ra Xe.",
+        "fen": "r1bakabr1/9/1cn3nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 w - - 6 4",
+        "highlights": [
+          "g7",
+          "c7"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e6"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "prompt": "Đi Pháo 2 bình 5.",
+        "accept": [
+          "h2e2"
+        ],
+        "reply": "h9g7",
+        "correct": "Đúng. Đen đáp Mã 8 tiến 7, bắt đầu Bình phong mã.",
+        "wrong": "Chưa phải. Hãy đưa Pháo bên phải vào cột giữa.",
+        "hint": "Pháo nào ở bên phải?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakab1r/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "prompt": "Đi Mã 2 tiến 3 để bảo vệ Tốt đầu.",
+        "accept": [
+          "h0g2"
+        ],
+        "reply": "i9h9",
+        "correct": "Đúng. Đen ra Xe sang cột bên cạnh.",
+        "wrong": "Chưa phải. Hãy nhảy Mã bên phải.",
+        "hint": "Mã nào ở cùng phía với Pháo vừa đi?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabr1/9/1c4nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R w - - 4 3",
+        "prompt": "Đi Xe 1 bình 2.",
+        "accept": [
+          "i0h0"
+        ],
+        "reply": "b9c7",
+        "correct": "Đúng. Đen lên Mã thứ hai, thành thế Bình phong mã: hai Mã cùng giữ Tốt đầu.",
+        "wrong": "Chưa phải. Hãy ra Xe bên phải.",
+        "hint": "Xe nào có đường đi nhờ Mã đã nhảy ra?"
+      },
+      {
+        "kind": "move",
+        "fen": "r1bakabr1/9/1cn3nc1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 w - - 6 4",
+        "prompt": "Đi Tốt 7 tiến 1 để Mã còn lại, khi ra, có đường tiến tiếp.",
+        "accept": [
+          "c3c4"
+        ],
+        "reply": "g6g5",
+        "correct": "Đúng. Đen cũng tiến Tốt mở đường cho Mã. Từ đây Đỏ thường đưa Xe qua sông gây áp lực.",
+        "wrong": "Chưa phải. Hãy tiến Tốt đứng trước chỗ Mã bên trái sẽ nhảy tới.",
+        "hint": "Mã bên trái nhảy ra rồi sẽ bị Tốt nào chặn chân?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR b - - 1 1",
+        "prompt": "Đen đi. Đỏ vừa đặt Pháo đầu nhắm Tốt đầu. Bảo vệ Tốt đầu theo kiểu Bình phong mã.",
+        "accept": [
+          "h9g7",
+          "b9c7"
+        ],
+        "explanation": "Lên Mã bảo vệ Tốt đầu. Mã nào trước cũng được, sau đó lên Mã còn lại để thành bình phong.",
+        "hint": "Quân nào của Đen nhảy lên bảo vệ được Tốt đầu?"
+      },
+      {
+        "fen": "1nbakabnr/r8/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "prompt": "Đen chưa bảo vệ Tốt đầu. Phạt nước đó.",
+        "accept": [
+          "e2e6"
+        ],
+        "explanation": "Pháo đầu nhảy qua Tốt đỏ ăn Tốt đầu. Đó là lý do Đen phải lên Mã ngay sau Pháo đầu.",
+        "hint": "Giữa Pháo đầu và Tốt đầu của Đen có mấy quân?"
+      }
+    ]
+  },
+  {
+    "id": "openings-same-direction-cannons",
+    "module": "openings",
+    "order": 3,
+    "title": "Thuận pháo",
+    "summary": "Hai bên cùng đặt Pháo đầu từ cùng một phía; ra quân nhanh và giữ Tốt đầu.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Thuận pháo: Đen đáp Pháo đầu bằng Pháo đầu, dùng Pháo ở cùng phía với Pháo đỏ. Hai bên cùng nhắm Tốt đầu của nhau, nên ai ra quân chậm và để Tốt đầu không được bảo vệ sẽ bị phạt.",
+        "fen": "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "highlights": [
+          "e2",
+          "e7"
+        ],
+        "arrows": [
+          [
+            "e2",
+            "e6"
+          ],
+          [
+            "e7",
+            "e3"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "prompt": "Đi Pháo 2 bình 5.",
+        "accept": [
+          "h2e2"
+        ],
+        "reply": "h7e7",
+        "correct": "Đúng. Đen đáp Pháo 8 bình 5: đó là Thuận pháo.",
+        "wrong": "Chưa phải. Hãy đưa Pháo bên phải vào cột giữa.",
+        "hint": "Pháo nào ở bên phải?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "prompt": "Ra Mã bên phải để bảo vệ Tốt đầu.",
+        "accept": [
+          "h0g2"
+        ],
+        "reply": "h9g7",
+        "correct": "Đúng. Tốt đầu giờ có Mã bảo vệ.",
+        "wrong": "Chưa phải. Tốt đầu đang bị Pháo đen nhắm.",
+        "hint": "Mã nào nhảy lên che được Tốt đầu?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakab1r/9/1c2c1n2/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKAB1R w - - 4 3",
+        "prompt": "Ra Xe bên phải.",
+        "accept": [
+          "i0h0"
+        ],
+        "reply": "i9i8",
+        "correct": "Đúng. Đen đi Xe tiến một để chuẩn bị đưa Xe sang ngang, gọi là hoành xa.",
+        "wrong": "Chưa phải. Xe trong góc vẫn chưa ra.",
+        "hint": "Xe nào có đường đi nhờ Mã đã nhảy ra?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakab2/8r/1c2c1n2/p1p1p1p1p/9/9/P1P1P1P1P/1C2C1N2/9/RNBAKABR1 w - - 6 4",
+        "prompt": "Đưa Xe qua sông gây áp lực lên cánh Mã đen.",
+        "accept": [
+          "h0h6"
+        ],
+        "reply": "i8d8",
+        "correct": "Đúng. Xe qua sông đứng trên hàng Tốt đen, gây sức ép lên cánh Mã. Đen đáp Xe 9 bình 4 để phòng thủ.",
+        "wrong": "Chưa phải. Hãy tiến Xe đã ra qua sông.",
+        "hint": "Xe cần tiến tới hàng nào để chặn đường Mã đen?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "rnbakabnr/9/1c7/p1p1p1p1p/9/9/P1P1c1P1P/1C2C1N2/9/RNBAKAB1R w - - 0 3",
+        "prompt": "Pháo đen vừa ăn Tốt đầu và chiếu. Đi nước tốt nhất.",
+        "accept": [
+          "g2e3"
+        ],
+        "explanation": "Mã bảo vệ Tốt đầu nay ăn lại Pháo, vừa hết bị chiếu vừa được thêm quân. Vì vậy phải ra Mã giữ Tốt đầu sớm.",
+        "hint": "Quân nào của Đỏ chạm tới Pháo đen?"
+      },
+      {
+        "fen": "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2C4/9/RNBAKABNR w - - 2 2",
+        "prompt": "Đỏ đi. Hai bên đã thành Thuận pháo. Ra quân bảo vệ Tốt đầu.",
+        "accept": [
+          "h0g2",
+          "b0c2"
+        ],
+        "explanation": "Lên Mã giữ Tốt đầu. Mã bên phải hay bên trái đều được, quan trọng là Tốt đầu có quân bảo vệ.",
+        "hint": "Quân nào nhảy lên che được Tốt đầu?"
+      }
+    ]
+  },
+  {
+    "id": "openings-elephant-opening",
+    "module": "openings",
+    "order": 4,
+    "title": "Phi tượng cục",
+    "summary": "Đỏ mở bằng Tượng lên giữa: chắc chắn, giữ Tốt đầu, rồi ra Mã và Xe.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Phi tượng cục: Đỏ đưa Tượng lên giữa ngay nước đầu. Thế này chắc chắn, Tượng bảo vệ Tốt đầu và che Tướng, rồi Đỏ ra Mã, Xe và tìm cơ hội phản công.",
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C2B2C1/9/RNBAKA1NR b - - 1 1",
+        "highlights": [
+          "e2"
+        ],
+        "arrows": [
+          [
+            "g0",
+            "e2"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w - - 0 1",
+        "prompt": "Đi Tượng lên giữa.",
+        "accept": [
+          "g0e2",
+          "c0e2"
+        ],
+        "reply": "h7e7",
+        "correct": "Đúng. Nước thường gặp là Tượng 3 tiến 5. Đen đáp bằng Pháo đầu.",
+        "wrong": "Chưa phải. Hãy đưa một Tượng lên điểm giữa.",
+        "hint": "Tượng đi chéo hai ô, điểm giữa ở đâu?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabnr/9/1c2c4/p1p1p1p1p/9/9/P1P1P1P1P/1C2B2C1/9/RNBAKA1NR w - - 2 2",
+        "prompt": "Ra Mã bên phải.",
+        "accept": [
+          "h0g2"
+        ],
+        "reply": "h9g7",
+        "correct": "Đúng. Mã giữ Tốt đầu, cùng Tượng tạo thế vững.",
+        "wrong": "Chưa phải. Hãy nhảy Mã bên phải.",
+        "hint": "Mã nào nhảy lên bảo vệ được Tốt đầu?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakab1r/9/1c2c1n2/p1p1p1p1p/9/9/P1P1P1P1P/1C2B1NC1/9/RNBAKA2R w - - 4 3",
+        "prompt": "Ra Xe bên phải.",
+        "accept": [
+          "i0h0"
+        ],
+        "reply": "i9h9",
+        "correct": "Đúng. Hai bên đều đã ra Xe bên phải.",
+        "wrong": "Chưa phải. Xe trong góc vẫn chưa ra.",
+        "hint": "Xe nào có đường đi nhờ Mã đã nhảy ra?"
+      },
+      {
+        "kind": "move",
+        "fen": "rnbakabr1/9/1c2c1n2/p1p1p1p1p/9/9/P1P1P1P1P/1C2B1NC1/9/RNBAKA1R1 w - - 6 4",
+        "prompt": "Tiến Tốt để Mã bên trái, khi ra, có đường tiến tiếp.",
+        "accept": [
+          "c3c4"
+        ],
+        "reply": "g6g5",
+        "correct": "Đúng. Đỏ sẽ ra nốt Mã bên trái và hoàn tất việc ra quân.",
+        "wrong": "Chưa phải. Hãy tiến Tốt đứng trước chỗ Mã bên trái sẽ nhảy tới.",
+        "hint": "Mã bên trái nhảy ra rồi sẽ bị Tốt nào chặn chân?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "rnbakabnr/9/1c7/p1p1p1p1p/9/9/P1P1c1P1P/1CN1B2C1/9/R1BAKA1NR w - - 0 3",
+        "prompt": "Pháo đen vừa ăn Tốt đầu và chiếu. Đi nước tốt nhất.",
+        "accept": [
+          "c2e3"
+        ],
+        "explanation": "Mã bên trái ăn lại Pháo, vừa hết chiếu vừa hơn quân. Tượng và Mã cùng giữ trung lộ là ý chính của Phi tượng.",
+        "hint": "Quân nào của Đỏ chạm tới Pháo đen?"
+      },
+      {
+        "fen": "rnbakabr1/9/1c2c1n2/p1p1p3p/6p2/2P6/P3P1P1P/1C2B1NC1/9/RNBAKA1R1 w - - 8 5",
+        "prompt": "Đỏ đi. Hoàn tất việc ra quân.",
+        "accept": [
+          "b0c2"
+        ],
+        "explanation": "Ra nốt Mã bên trái. Giờ cả hai Mã đã ra, Xe bên trái cũng sắp có đường đi.",
+        "hint": "Quân nào của Đỏ còn nằm ở nhà?"
+      }
+    ]
+  },
+  {
+    "id": "endgames-soldier-vs-bare-general",
+    "module": "endgames",
+    "order": 1,
+    "title": "Tốt thắng Tướng trơ",
+    "summary": "Tốt cao cùng Tướng nhà khóa cột thắng được Tướng đơn; Tốt xuống đáy thì hết sức.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Một Tốt cùng Tướng thắng được Tướng đơn nếu Tốt còn ở trên cao. Tướng đỏ đứng cột giữa khóa luôn cột đó. Tốt tiến dần, ép Tướng đen vào góc. Nhớ: trong cờ tướng, bên hết nước đi là thua.",
+        "fen": "9/3k5/9/9/5P3/9/9/9/9/4K4 w - - 0 1",
+        "highlights": [
+          "e0"
+        ],
+        "arrows": [
+          [
+            "e0",
+            "e9"
+          ]
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "9/3k5/9/9/5P3/9/9/9/9/4K4 w - - 0 1",
+        "prompt": "Đỏ đi. Đưa Tốt tới gần Tướng đen.",
+        "accept": [
+          "f5f6",
+          "f5e5"
+        ],
+        "reply": "d8d7",
+        "correct": "Đúng. Tướng đen không sang được cột giữa vì Tướng đỏ khóa.",
+        "wrong": "Chưa phải. Tốt cần tiến gần cung đen.",
+        "hint": "Tốt nên tiến hay sang ngang để gần Tướng đen hơn?"
+      },
+      {
+        "kind": "move",
+        "fen": "9/9/3k5/5P3/9/9/9/9/9/4K4 w - - 2 2",
+        "prompt": "Tiếp tục ép Tướng đen.",
+        "accept": [
+          "f6f7",
+          "f6e6"
+        ],
+        "reply": "d7d8",
+        "correct": "Đúng. Tướng đen bị đẩy lui.",
+        "wrong": "Chưa phải. Tốt cần tiến sát Tướng đen.",
+        "hint": "Tốt đứng đâu thì Tướng đen không tiến lên được?"
+      },
+      {
+        "kind": "move",
+        "fen": "9/3k5/5P3/9/9/9/9/9/9/4K4 w - - 4 3",
+        "prompt": "Siết thêm một ô.",
+        "accept": [
+          "f7e7",
+          "f7f8"
+        ],
+        "reply": "d8d9",
+        "correct": "Đúng. Tướng đen chỉ còn lùi xuống đáy.",
+        "wrong": "Chưa phải. Hãy siết thêm một ô.",
+        "hint": "Ô nào khóa được đường Tướng đen tiến lên?"
+      },
+      {
+        "kind": "move",
+        "fen": "3k5/9/4P4/9/9/9/9/9/9/4K4 w - - 6 4",
+        "prompt": "Kết thúc ván cờ.",
+        "accept": [
+          "e7d7",
+          "e7e8"
+        ],
+        "correct": "Thắng. Tướng đen không còn nước đi hợp lệ nào.",
+        "wrong": "Chưa phải. Tìm nước làm Tướng đen hết đường đi.",
+        "hint": "Ô nào của Tốt khóa ô duy nhất Tướng đen còn đi được?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "4k4/9/9/4P4/9/9/9/9/9/3K5 w - - 0 1",
+        "prompt": "Đỏ đi và thắng nhanh nhất.",
+        "accept": [
+          "e6e7"
+        ],
+        "explanation": "Tốt tiến thẳng lên sát cung. Tướng đỏ khóa cột bên cạnh, Tốt khóa các ô còn lại.",
+        "hint": "Tốt tiến hay sang ngang?"
+      },
+      {
+        "fen": "9/4k4/9/2P6/9/9/9/9/9/5K3 w - - 0 1",
+        "prompt": "Đỏ đi. Tìm nước thắng nhanh nhất.",
+        "accept": [
+          "c6d6",
+          "f0f1",
+          "c6c7"
+        ],
+        "explanation": "Tốt tiến gần cung và Tướng đỏ khóa cột bên cạnh. Mấy nước này đều thắng nhanh như nhau.",
+        "hint": "Tốt cần tới gần cung đen bằng cách nào?"
+      }
+    ]
+  },
+  {
+    "id": "endgames-horse-soldier",
+    "module": "endgames",
+    "order": 2,
+    "title": "Mã Tốt thắng Sĩ đơn",
+    "summary": "Mã cùng Tốt cao thắng được Tướng có một Sĩ; Mã vào sát cung, Tốt ép từ trên xuống, Tướng đỏ khóa cột.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Mã cùng một Tốt còn ở trên cao thắng được Tướng có một Sĩ. Kế hoạch: Mã vào sát cung, Tốt tiến xuống gần đáy, Tướng đỏ khóa cột bên cạnh. Nếu Đen còn đủ hai Sĩ hai Tượng thì Mã Tốt thường chỉ hòa.",
+        "fen": "4k4/4a4/9/2N2P3/9/9/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "c6",
+          "f6"
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "4k4/4a4/9/2N2P3/9/9/9/9/9/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Đưa Mã vào ngay trước cung đen.",
+        "accept": [
+          "c6e7"
+        ],
+        "reply": "e8d7",
+        "correct": "Đúng. Mã đứng ngay trước cung, sẵn sàng nhảy vào chiếu.",
+        "wrong": "Chưa phải. Mã cần vào sát cung.",
+        "hint": "Từ đây Mã nhảy tới ô nào trên cột giữa?"
+      },
+      {
+        "kind": "move",
+        "fen": "4k4/9/3aN4/5P3/9/9/9/9/9/3K5 w - - 2 2",
+        "prompt": "Tiến Tốt.",
+        "accept": [
+          "f6f7"
+        ],
+        "reply": "e9e8",
+        "correct": "Đúng. Tốt áp sát, Tướng đen sắp hết chỗ.",
+        "wrong": "Chưa phải. Tốt cần tiến thêm.",
+        "hint": "Tốt tiến thêm một bước sẽ khóa ô nào?"
+      },
+      {
+        "kind": "move",
+        "fen": "9/4k4/3aNP3/9/9/9/9/9/9/3K5 w - - 4 3",
+        "prompt": "Đưa Tướng đỏ ra khóa cột.",
+        "accept": [
+          "d0d1"
+        ],
+        "reply": "e8e9",
+        "correct": "Đúng. Tướng đỏ khóa cột bên cạnh.",
+        "wrong": "Chưa phải. Giờ là lúc dùng Tướng.",
+        "hint": "Tướng đỏ khóa được cột nào?"
+      },
+      {
+        "kind": "move",
+        "fen": "4k4/9/3aNP3/9/9/9/9/9/3K5/9 w - - 6 4",
+        "prompt": "Tiến Tốt xuống sát đáy.",
+        "accept": [
+          "f7f8"
+        ],
+        "reply": "d7e8",
+        "correct": "Đúng. Sĩ đen buộc phải lùi về.",
+        "wrong": "Chưa phải. Tốt cần tiến thêm.",
+        "hint": "Tốt tiến thêm một bước sẽ chặn ô nào?"
+      },
+      {
+        "kind": "move",
+        "fen": "4k4/4aP3/4N4/9/9/9/9/9/3K5/9 w - - 8 5",
+        "prompt": "Chiếu hết bằng Mã.",
+        "accept": [
+          "e7c8"
+        ],
+        "correct": "Chiếu hết. Mã chiếu, Sĩ tự chặn, Tốt và Tướng đỏ khóa các ô còn lại.",
+        "wrong": "Chưa phải. Tìm nước Mã chiếu.",
+        "hint": "Mã nhảy tới đâu thì chiếu Tướng?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "9/4k4/3PNa3/9/9/9/9/9/9/5K3 w - - 0 1",
+        "prompt": "Đỏ đi. Tìm nước thắng nhanh nhất.",
+        "accept": [
+          "f0f1"
+        ],
+        "explanation": "Một nước chờ của Tướng đỏ. Đen buộc phải đi và tự làm yếu mình: Tướng lùi xuống đáy, rồi Tốt tiến và Mã chiếu hết.",
+        "hint": "Nếu Đỏ chỉ đi một nước chờ, Đen còn nước nào tốt?"
+      },
+      {
+        "fen": "4k4/9/3PNa3/9/9/9/9/9/5K3/9 w - - 0 1",
+        "prompt": "Đỏ đi và thắng trong hai nước.",
+        "accept": [
+          "d7d8"
+        ],
+        "explanation": "Tốt tiến sát đáy, Sĩ đen phải lùi về chặn, rồi Mã chiếu hết.",
+        "hint": "Tốt tiến thêm một bước sẽ khóa ô nào?"
+      }
+    ]
+  },
+  {
+    "id": "endgames-chariot-vs-advisors",
+    "module": "endgames",
+    "order": 3,
+    "title": "Xe thắng song Sĩ",
+    "summary": "Một Xe cùng Tướng thắng được hai Sĩ bằng cách chiếm cột giữa và làm Đen hết nước đi.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Một Xe thắng được Tướng có hai Sĩ. Cách thắng: Xe chiếm cột giữa, Tướng đỏ khóa cột bên cạnh, rồi Đen hết nước đi. Nhưng một Xe đơn gặp đủ hai Sĩ hai Tượng thì thường chỉ hòa.",
+        "fen": "3aka3/9/9/9/9/R8/9/9/9/3K5 w - - 0 1",
+        "highlights": [
+          "d9",
+          "f9"
+        ]
+      },
+      {
+        "kind": "move",
+        "fen": "3aka3/9/9/9/9/R8/9/9/9/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Đưa Xe vào cột giữa.",
+        "accept": [
+          "a4e4"
+        ],
+        "reply": "f9e8",
+        "correct": "Đúng. Đen phải đưa Sĩ lên chặn.",
+        "wrong": "Chưa phải. Xe cần chiếm cột giữa.",
+        "hint": "Cột nào đi thẳng vào Tướng đen?"
+      },
+      {
+        "kind": "move",
+        "fen": "3ak4/4a4/9/9/9/4R4/9/9/9/3K5 w - - 2 2",
+        "prompt": "Đưa Tướng đỏ sang cột giữa.",
+        "accept": [
+          "d0e0"
+        ],
+        "reply": "e9f9",
+        "correct": "Đúng. Tướng đỏ giữ cột giữa để Xe rảnh tay. Sĩ giữa không dám rời chỗ vì Tướng đen sẽ bị chiếu theo cột giữa.",
+        "wrong": "Chưa phải. Giờ dùng Tướng.",
+        "hint": "Khi Xe rời cột giữa, quân nào sẽ giữ cột đó thay Xe?"
+      },
+      {
+        "kind": "move",
+        "fen": "3a1k3/4a4/9/9/9/4R4/9/9/9/4K4 w - - 4 3",
+        "prompt": "Chiếu theo cột của Tướng đen.",
+        "accept": [
+          "e4f4"
+        ],
+        "reply": "f9e9",
+        "correct": "Đúng. Tướng đen phải về giữa.",
+        "wrong": "Chưa phải. Xe cần chiếm cột Tướng đen vừa sang.",
+        "hint": "Tướng đen đang đứng cột nào?"
+      },
+      {
+        "kind": "move",
+        "fen": "3ak4/4a4/9/9/9/5R3/9/9/9/4K4 w - - 6 4",
+        "prompt": "Đen không còn nước nào an toàn. Đi một nước chờ, giữ Xe trên cột đó.",
+        "accept": [
+          "f4f0",
+          "f4f1",
+          "f4f2",
+          "f4f3",
+          "f4f5",
+          "f4f6",
+          "f4f7",
+          "f4f8",
+          "e0e1"
+        ],
+        "correct": "Thắng. Sĩ không rời được, Tướng không có ô đi: Đen hết nước và thua.",
+        "wrong": "Chưa phải. Xe rời cột đó thì Tướng đen có đường thoát.",
+        "hint": "Nếu Xe rời cột này, Tướng đen sẽ chạy đi đâu?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "3ak4/4a4/9/9/9/9/1R7/9/9/5K3 w - - 0 1",
+        "prompt": "Đỏ đi và thắng ngay.",
+        "accept": [
+          "b3e3"
+        ],
+        "explanation": "Xe vào cột giữa. Sĩ giữa bị ghim, Sĩ kia không có chỗ đi, Tướng đen không sang được cột có Tướng đỏ. Đen hết nước đi.",
+        "hint": "Đen còn quân nào đi được nếu Xe khóa cột giữa?"
+      },
+      {
+        "fen": "3k1a3/4a4/9/9/9/9/7R1/9/9/4K4 w - - 0 1",
+        "prompt": "Đỏ đi. Tìm nước thắng nhanh nhất.",
+        "accept": [
+          "h3d3"
+        ],
+        "explanation": "Xe chiếu theo cột của Tướng đen, Tướng phải về giữa. Sau đó Xe đi một nước chờ trên cột đó: Sĩ giữa không dám rời vì hai Tướng sẽ đối mặt, Đen hết nước đi.",
+        "hint": "Xe chiếu Tướng đen theo cột nào?"
+      }
+    ]
+  },
+  {
+    "id": "endgames-chariot-vs-minor-piece",
+    "module": "endgames",
+    "order": 4,
+    "title": "Xe thắng Pháo hoặc Mã đơn",
+    "summary": "Một Xe thắng được Pháo đơn hoặc Mã đơn khi bên kia không còn Sĩ Tượng: chiếm cột giữa, dùng Tướng khóa, rồi chiếu hết.",
+    "steps": [
+      {
+        "kind": "text",
+        "text": "Xe đáng gấp đôi Pháo hay Mã. Khi Đen chỉ còn một Pháo hoặc một Mã, không Sĩ Tượng, Xe thắng được. Cách làm: Xe chiếm cột giữa, Tướng đỏ khóa cột bên cạnh, rồi ép Tướng đen.",
+        "fen": "4k4/9/9/9/3c5/8R/9/9/9/3K5 w - - 0 1"
+      },
+      {
+        "kind": "move",
+        "fen": "4k4/9/9/9/3c5/8R/9/9/9/3K5 w - - 0 1",
+        "prompt": "Đỏ đi. Đưa Xe vào cột giữa.",
+        "accept": [
+          "i4e4"
+        ],
+        "reply": "e9d9",
+        "correct": "Đúng. Tướng đen bị đẩy khỏi cột giữa.",
+        "wrong": "Chưa phải. Xe cần chiếm cột giữa.",
+        "hint": "Cột nào đi thẳng vào Tướng đen?"
+      },
+      {
+        "kind": "move",
+        "fen": "3k5/9/9/9/3c5/4R4/9/9/9/3K5 w - - 2 2",
+        "prompt": "Đưa Tướng đỏ sang cột giữa.",
+        "accept": [
+          "d0e0"
+        ],
+        "reply": "d9d8",
+        "correct": "Đúng. Giờ Xe rảnh tay, Tướng đỏ giữ cột giữa.",
+        "wrong": "Chưa phải. Giờ là lúc dùng Tướng.",
+        "hint": "Tướng đỏ sang cột nào để khóa đường về của Tướng đen?"
+      },
+      {
+        "kind": "move",
+        "fen": "9/3k5/9/9/3c5/4R4/9/9/9/4K4 w - - 4 3",
+        "prompt": "Ép Tướng đen trên cột của nó.",
+        "accept": [
+          "e4d4",
+          "e4e6"
+        ],
+        "reply": "d5d7",
+        "correct": "Đúng. Pháo đen phải chạy về che Tướng.",
+        "wrong": "Chưa phải. Hãy tấn công Tướng đen hoặc khóa đường của nó.",
+        "hint": "Xe sang cột nào thì đối diện Tướng đen?"
+      }
+    ],
+    "quiz": [
+      {
+        "fen": "4k4/9/9/9/3n5/8R/9/9/9/5K3 w - - 0 1",
+        "prompt": "Đỏ đi. Đen còn một Mã. Tìm nước thắng nhanh nhất.",
+        "accept": [
+          "i4e4"
+        ],
+        "explanation": "Xe chiếm cột giữa trước. Tướng đen bị đẩy sang cạnh, sau đó Tướng đỏ khóa cột giữa.",
+        "hint": "Cột nào quan trọng nhất trong cung?"
+      },
+      {
+        "fen": "3k5/9/9/9/3n5/4R4/9/9/9/5K3 w - - 2 2",
+        "prompt": "Đỏ đi. Tìm nước thắng nhanh nhất.",
+        "accept": [
+          "f0e0",
+          "e4d4"
+        ],
+        "explanation": "Tướng đỏ sang cột giữa để Tướng đen không bao giờ về được đó, hoặc Xe sang chiếu ngay theo cột của Tướng đen. Cả hai đều thắng nhanh.",
+        "hint": "Tướng đen đang đứng cột nào, và cột giữa do ai giữ?"
+      }
+    ]
+  }
+]
