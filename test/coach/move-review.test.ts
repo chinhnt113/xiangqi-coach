@@ -1,0 +1,114 @@
+// Move and game review over a scripted engine: grades, reasons, the question to ask, and habit counts.
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadFfishNode } from '../../src/board/load-ffish-node.js';
+import { createRulesOracle, type RulesOracle } from '../../src/board/rules-oracle.js';
+import { explainGameReview, explainMoveReview } from '../../src/coach/explain-review.js';
+import { reviewGame, START_FEN, type GameReview } from '../../src/coach/game-review.js';
+import { reviewMove } from '../../src/coach/move-review.js';
+import { expectCleanNotes, scriptedEngine, type ScriptedPosition } from './scripted-engine.js';
+
+const LONE_HORSE = '4k4/9/9/9/2n6/9/9/9/9/2RK5';
+let oracle: RulesOracle;
+beforeAll(async () => {
+  oracle = createRulesOracle(await loadFfishNode());
+});
+
+const review = (fen: string, move: string, positions: ScriptedPosition[], multipv = 5) =>
+  reviewMove(fen, move, { oracle, engine: scriptedEngine(oracle, positions), depth: 2, multipv });
+const joined = (notes: { text: string }[]): string => notes.map((n) => n.text).join(' ');
+
+describe('reviewMove', () => {
+  it('grades ignoring a real threat that the best move answers as a blunder, with the question to ask', async () => {
+    const fen = `${LONE_HORSE} b`;
+    // MultiPV 1 keeps the king move out of the lines, so the review searches it separately.
+    const r = await review(fen, 'e9e8', [
+      { fen, moves: { c5b3: { cp: -100, wdl: [100, 500, 400] }, e9e8: { cp: -900, wdl: [0, 0, 1000], pv: ['e9e8', 'd0d1'] } } },
+      { fen: `${LONE_HORSE} w`, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] } } },
+    ], 1);
+    expect(r.grade).toBe('blunder');
+    expect(r.reasons.map((x) => x.kind)).toEqual(['ignored_threat']);
+    expect(r.played).toMatchObject({ scoreCp: -900, wdl: [0, 0, 1000], pv: ['e9e8', 'd0d1'] });
+    const notes = explainMoveReview(r);
+    expectCleanNotes(notes);
+    expect(notes.map((n) => n.topic)).toEqual(['grade', 'ignored_threat', 'question']);
+    const text = joined(notes);
+    expect(text).toMatch(/^Nước 1 \(đen\): Tướng 5 tiến 1\. Sai lầm lớn\. Nước tốt nhất là Mã 3 tiến 2; nước của bạn kém khoảng 8,0 tốt\./);
+    expect(text).toMatch(/Bạn bỏ qua mối đe dọa: mã đen đang bị xe đỏ nhắm, mà nước này không cứu nó\./);
+    expect(text).toMatch(/Lần sau, trước khi đi hãy hỏi: Đối phương đang dọa ăn quân nào của mình\?$/);
+    expect(notes[1]?.squares).toEqual(['c0', 'c5']);
+  });
+
+  it('grades passing up a verified free piece as a missed capture', async () => {
+    const fen = `${LONE_HORSE} w`;
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    expect(r.grade).toBe('blunder');
+    expect(r.reasons.map((x) => x.kind)).toEqual(['missed_capture']);
+    const notes = explainMoveReview(r);
+    expectCleanNotes(notes);
+    expect(joined(notes)).toMatch(/Bạn bỏ lỡ: Xe 7 tiến 5 ăn được mã đen, engine đã xác nhận\./);
+  });
+
+  it('still grades dropping a horse as a blunder in a decided game', async () => {
+    // Both lines read as a sure win, so WDL alone would call the move fine.
+    const r = await review(START_FEN, 'a3a4', [
+      { fen: START_FEN, moves: { h2e2: { cp: 900, wdl: [1000, 0, 0], pv: ['h2e2', 'h9g7'] }, a3a4: { cp: 500, wdl: [1000, 0, 0], pv: ['a3a4', 'b7b0'] } } },
+    ]);
+    expect(r.decided).toBe(true);
+    expect(r.grade).toBe('blunder');
+    expect(r.reasons.map((x) => x.kind)).toEqual(['loses_material']);
+    expect(joined(explainMoveReview(r))).toMatch(/đen Pháo 2 tiến 7 \(ăn mã\): bạn mất 4 điểm quân/);
+  });
+
+  it('caps a pure cp loss at inaccuracy in a decided game', async () => {
+    const r = await review(START_FEN, 'a3a4', [
+      { fen: START_FEN, moves: { h2e2: { cp: 900, wdl: [1000, 0, 0] }, a3a4: { cp: 500, wdl: [990, 10, 0] } } },
+    ]);
+    expect([r.decided, r.grade]).toEqual([true, 'inaccuracy']);
+  });
+
+  it('grades walking into mate as a blunder and missing a mate as a mistake', async () => {
+    const fen = `${LONE_HORSE} w`;
+    const allowed = await review(fen, 'd0d1', [{ fen, moves: { c0c5: 300, d0d1: { mate: -2, pv: ['d0d1', 'c5d3'] } } }]);
+    expect(allowed.grade).toBe('blunder');
+    expect(allowed.reasons.map((x) => x.kind)).toContain('allows_mate');
+    expect(joined(explainMoveReview(allowed))).toMatch(/Nước này để đối phương chiếu bí trong 2 nước/);
+    const missed = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { mate: 3, pv: ['c0c5', 'e9e8'] }, d0d1: 0 } }]);
+    expect(missed.grade).toBe('mistake');
+    expect(missed.reasons.map((x) => x.kind)).toContain('missed_mate');
+    expect(joined(explainMoveReview(missed))).toMatch(/nước của bạn đánh mất một khoảng quyết định ván cờ/);
+  });
+
+  it('rejects an illegal move', async () => {
+    await expect(review(START_FEN, 'e0e2', [])).rejects.toThrow(/Illegal move e0e2/);
+  });
+});
+
+describe('reviewGame', () => {
+  it('gives the best move no reasons, counts grades, and rejects an illegal move by ply', async () => {
+    const engine = scriptedEngine(oracle, [{ fen: START_FEN, moves: { h2e2: { cp: 30, wdl: [100, 850, 50] } } }]);
+    const game = await reviewGame(['h2e2', 'h9g7'], { oracle, engine, depth: 2, side: 'red' });
+    expect(game.reviews.map((r) => [r.ply, r.grade, r.reasons.length])).toEqual([[1, 'best', 0]]);
+    expect(game.grades.best).toBe(1);
+    expect(game.habits).toEqual([]);
+    expect(explainMoveReview(game.reviews[0]!)).toEqual([{ topic: 'grade', text: 'Nước 1 (đỏ): Pháo 2 bình 5. Nước tốt nhất.', squares: ['h2', 'e2'] }]);
+    await expect(reviewGame(['h2e2', 'h2e2'], { oracle, engine, depth: 2 })).rejects.toThrow(/Illegal move h2e2 at ply 2/);
+  });
+
+  it('names the recurring habits with the question to practise', () => {
+    const game: GameReview = {
+      reviews: [],
+      grades: { best: 3, good: 1, inaccuracy: 0, mistake: 1, blunder: 2 },
+      habits: [
+        { kind: 'ignored_threat', plies: [6, 14], moveNumbers: [3, 7] },
+        { kind: 'positional', plies: [9], moveNumbers: [5] },
+      ],
+    };
+    const notes = explainGameReview(game);
+    expectCleanNotes(notes);
+    expect(notes.map((n) => n.text)).toEqual([
+      'Tổng kết: 3 nước tốt nhất, 1 nước tốt, 0 nước chưa chính xác, 1 sai lầm, 2 sai lầm lớn.',
+      'Thói quen cần sửa: bỏ qua mối đe dọa (2 lần, ở nước 3, 7). Câu hỏi cần tập: Đối phương đang dọa ăn quân nào của mình?',
+      'Thói quen cần sửa: nước đi thiếu mục đích (1 lần, ở nước 5). Câu hỏi cần tập: Nước này làm quân nào của mình hoạt động tốt hơn?',
+    ]);
+  });
+});
