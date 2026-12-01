@@ -2,7 +2,7 @@
 
 Analysis core for a free, open-source xiangqi (Chinese chess) teaching app. Given a position, it builds a fact sheet: engine evaluation plus concepts a learner can act on (hanging pieces, cannon screen threats, pins, open files, palace safety). Every threat in the fact sheet carries an engine verdict, so later explanations never claim a threat the engine refutes.
 
-Status: prototype.
+Status: prototype. Project context lives in `docs/`: [project overview](docs/project-overview.md), [architecture](docs/architecture.md), [decisions](docs/decisions.md) and [research summary](docs/research-summary.md).
 
 ## Requirements
 
@@ -40,6 +40,21 @@ npm run check:demo                               # in a second shell: headless C
 ```
 
 `demo/serve.py` sends the COOP and COEP headers the threaded WASM build needs. On hosts that cannot set headers, `demo/coi-sw.js` adds them through a service worker.
+
+## Coach
+
+`src/coach/` turns a fact sheet into Vietnamese coaching for the side to move, and reviews a player's moves. Moves are written in Vietnamese notation ("Pháo 2 bình 5"), pieces by kind and colour ("pháo đỏ"), and every note is `{ topic, text, squares }`: the text never shows square names, FEN or UCI, and `squares` are the board squares to highlight. Material claims come only from engine verdicts.
+
+```ts
+import { buildCoachSheet, explainPosition, reviewMove, explainMoveReview, reviewGame, explainGameReview } from './src/coach/index.js';
+
+const coach = await buildCoachSheet(fen, { oracle, engine });           // fact sheet plus effects and goals per engine line
+const notes = explainPosition(coach, oracle);                            // threats, best move, plan, traps, pins, palace...
+const review = await reviewMove(fen, 'e9e8', { oracle, engine });        // grade, reasons, the question to ask next time
+const game = await reviewGame(moves, { oracle, engine, side: 'black' }); // per-move reviews and recurring habits
+```
+
+The full API, the grading rules and their thresholds are in [docs/architecture.md](docs/architecture.md) and [docs/decisions.md](docs/decisions.md).
 
 ## Labeling positions
 
