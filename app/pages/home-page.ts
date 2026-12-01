@@ -29,7 +29,7 @@ export const homePage: Page = {
           { class: 'stat' },
           h('span', { class: 'stat-label' }, 'Điểm của bạn'),
           h('span', { class: 'stat-value', 'data-testid': 'rating' }, String(Math.round(rating.rating))),
-          h('span', { class: 'muted small' }, provisional ? 'Điểm tạm tính, chơi thêm ván Thi đấu để chính xác hơn.' : `Sai số ±${Math.round(rating.rd * 2)}`),
+          h('span', { class: 'muted small' }, provisional ? 'Điểm tạm tính, chơi thêm ván Thi đấu để chính xác hơn.' : `Sai số ± ${Math.round(rating.rd)}`),
         ),
         h(
           'div',
