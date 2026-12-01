@@ -157,6 +157,7 @@ function renderReview(root: HTMLElement, stored: StoredGame, review: GameReview)
 export const reviewPage: Page = {
   route: 'review',
   title: 'Xem lại ván',
+  navParent: 'progress',
   async render(root, { params, signal }) {
     const id = params[0];
     const stored = id ? await loadGame(id) : undefined;

@@ -70,7 +70,7 @@ export const settingsPage: Page = {
         'section',
         { class: 'card' },
         h('h2', {}, 'Dữ liệu'),
-        h('p', { class: 'muted small' }, 'Điểm, ván cờ và cài đặt chỉ lưu trên máy này. Hãy xuất ra tệp để sao lưu hoặc chuyển sang máy khác.'),
+        h('p', { class: 'muted small' }, 'Điểm, ván cờ, bài tập, bài học và cài đặt chỉ lưu trên máy này. Hãy xuất ra tệp để sao lưu hoặc chuyển sang máy khác.'),
         h('div', { class: 'actions' }, exportButton, h('label', { class: 'button', for: 'import-file' }, 'Nhập từ tệp'), file),
         message,
       ),

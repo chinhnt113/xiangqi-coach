@@ -1,13 +1,15 @@
-// Hooks for scripts/check-app-headless.mjs, installed only when the URL has ?test. The check still plays through the board's tap targets; the hook only reports the game state and suggests moves so a full game ends quickly.
+// Hooks for scripts/check-app-headless.mjs, installed only when the URL has ?test. The check still plays through the board's tap targets; the hook only reports the game and puzzle state and suggests moves so a full game ends quickly.
 
 import { whenEngineReady } from './engine/engine-service.js';
 import { activeSession } from './play/play-session.js';
+import { activePuzzleRun } from './puzzles/puzzle-solver-view.js';
 
 declare global {
   interface Window {
     xqTest?: {
       state(): { phase: string; side: string; sideToMove: string; plies: number; result: string; feedback: string | null } | null;
       suggest(kind: 'best' | 'worst'): Promise<string>;
+      puzzle(): { phase: string; expected: string | null; legalMoves: readonly string[] } | null;
     };
   }
 }
@@ -35,6 +37,12 @@ export function installTestHook(): void {
       const line = kind === 'best' ? result.lines[0] : result.lines[result.lines.length - 1];
       if (!line?.move) throw new Error('No engine move');
       return line.move;
+    },
+    /** The puzzle on screen: its phase, the solution move due and the legal moves, so the check can tap one right and one wrong move. */
+    puzzle() {
+      const run = activePuzzleRun();
+      if (!run) return null;
+      return { phase: run.phase, expected: run.puzzle.solution[run.step] ?? null, legalMoves: run.game.legalMoves };
     },
   };
 }

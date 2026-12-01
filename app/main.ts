@@ -5,14 +5,18 @@
 import { whenEngineReady } from './engine/engine-service.js';
 import { historyPage } from './pages/history-page.js';
 import { homePage } from './pages/home-page.js';
+import { lessonsPage } from './pages/lessons-page.js';
 import { playPage } from './pages/play-page.js';
+import { progressPage } from './pages/progress-page.js';
+import { puzzlesPage } from './pages/puzzles-page.js';
 import { reviewPage } from './pages/review-page.js';
 import { settingsPage } from './pages/settings-page.js';
 import { navPages, routeHash, startRouter, type Page } from './router.js';
 import { installTestHook } from './test-hook.js';
 import { h } from './ui/dom.js';
 
-const PAGES: readonly Page[] = [homePage, playPage, reviewPage, historyPage, settingsPage];
+// Five nav entries fit a 375 px phone; history and review open from Progress.
+const PAGES: readonly Page[] = [homePage, playPage, puzzlesPage, lessonsPage, progressPage, reviewPage, historyPage, settingsPage];
 
 function shell(): { main: HTMLElement; nav: HTMLElement } {
   const main = h('main', { id: 'main', class: 'page' });
@@ -36,7 +40,7 @@ function main(): void {
   });
   startRouter(PAGES, main, (_route, page) => {
     for (const { page: target, link } of links) {
-      if (target === page) link.setAttribute('aria-current', 'page');
+      if (target === page || target.route === page.navParent) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
     window.scrollTo(0, 0);

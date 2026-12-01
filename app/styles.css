@@ -47,6 +47,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Classes such as .button set display, which would otherwise beat the hidden attribute. */
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 a { color: var(--accent); }
@@ -169,3 +171,20 @@ select { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px s
 .outcome-win { border-left-color: var(--good); }
 .outcome-loss { border-left-color: var(--danger); }
 .outcome-draw { border-left-color: var(--muted); }
+
+.filter-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.filter-row select { flex: 1 1 140px; min-width: 0; }
+.puzzle-solved, .lesson-done { border-left-color: var(--good); }
+.puzzle-completed, .lesson-in-progress { border-left-color: var(--warn); }
+.puzzle-failed { border-left-color: var(--danger); }
+.lesson-correct { color: var(--good); font-weight: 600; }
+
+.rating-chart { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: var(--line); stroke-width: 1; }
+.chart-label { fill: var(--muted); font-size: 10px; text-anchor: end; dominant-baseline: central; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart-point { stroke: var(--surface); stroke-width: 1.5; }
+.point-start { fill: var(--muted); }
+.point-game, .legend-game { fill: var(--accent); color: var(--accent); }
+.point-puzzle, .legend-puzzle { fill: var(--good); color: var(--good); }
+.home-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

@@ -22,6 +22,8 @@ export interface Page {
   readonly title: string;
   /** Present when the page appears in the nav bar. */
   readonly nav?: { readonly label: string; readonly icon: string; readonly order: number };
+  /** For a page without a nav entry: the route whose nav entry is marked current while it shows (history and review sit under Progress). */
+  readonly navParent?: string;
   /** Fills `root`. Runs again on every visit; may return a cleanup run when the user leaves. */
   render(root: HTMLElement, context: PageContext): void | (() => void) | Promise<void | (() => void)>;
 }
@@ -54,12 +56,35 @@ export function findPage(pages: readonly Page[], route: Route): Page | undefined
   return pages.find((page) => page.route === route.name) ?? pages.find((page) => page.route === '');
 }
 
+type LeaveGuard = () => boolean | Promise<boolean>;
+let leaveGuard: LeaveGuard | null = null;
+
+/**
+ * Lets the current page veto leaving it: `guard` runs before the next route renders and returns false to stay (the URL is put back). A promise delays the next page until it resolves, so work the guard starts (saving a game) is done before that page reads storage. Returns the function that removes the guard; pages remove it in their cleanup.
+ */
+export function setLeaveGuard(guard: LeaveGuard): () => void {
+  leaveGuard = guard;
+  return () => {
+    if (leaveGuard === guard) leaveGuard = null;
+  };
+}
+
 /** Starts routing: renders the page for the current hash into `root` and again on every hash change. */
 export function startRouter(pages: readonly Page[], root: HTMLElement, onNavigate: (route: Route, page: Page) => void): void {
   let controller: AbortController | null = null;
   let cleanup: (() => void) | void = undefined;
+  let shownUrl = location.href;
 
   const show = async (): Promise<void> => {
+    const target = location.href;
+    if (leaveGuard) {
+      if (!(await leaveGuard())) {
+        history.replaceState(history.state, '', shownUrl);
+        return;
+      }
+      if (location.href !== target) return; // a newer navigation renders instead
+    }
+    shownUrl = target;
     controller?.abort();
     if (cleanup) cleanup();
     cleanup = undefined;

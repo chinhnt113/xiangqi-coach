@@ -16,6 +16,7 @@ import {
   keepMove,
   onSessionChange,
   playerMove,
+  ratedGameAtStake,
   resignGame,
   retryAfterError,
   revealThreat,
@@ -24,12 +25,14 @@ import {
   takeBack,
   type Session,
 } from '../play/play-session.js';
-import { routeHash, type Page } from '../router.js';
+import { routeHash, setLeaveGuard, type Page } from '../router.js';
 import { loadRating, loadSettings, saveSettings } from '../storage/database.js';
 import type { GameMode } from '../storage/storage-schema.js';
 import { h } from '../ui/dom.js';
 import { requireEngine } from '../ui/engine-gate.js';
 import { MODE_LABEL, SIDE_LABEL, signedDelta } from '../ui/vietnamese-labels.js';
+
+const RATED_LEAVE_TEXT = 'Ván Thi đấu chưa kết thúc. Bỏ ván bây giờ sẽ tính là bạn thua (như đầu hàng) và điểm bị trừ. Bạn có chắc?';
 
 /** Ply texts as rows "1. Pháo 2 bình 5 · Mã 8 tiến 7", numbered by full move. */
 function moveRows(game: Game): HTMLElement {
@@ -187,6 +190,16 @@ function renderGame(root: HTMLElement, session: Session, rerender: () => void): 
   const panels = h('div', { class: 'panels' });
   const moves = h('div', { class: 'moves card' });
   const newGame = (): void => {
+    if (ratedGameAtStake(session)) {
+      if (!confirm(RATED_LEAVE_TEXT)) return;
+      // The resignation is saved first; on a save error the session stays and shows "Thử lại".
+      void resignGame().then(() => {
+        if (activeSession() !== session || !session.end?.saved) return;
+        abandonSession();
+        rerender();
+      });
+      return;
+    }
     if (session.phase !== 'over' && session.game.plies.length > 0 && !confirm('Bỏ ván đang chơi và bắt đầu ván mới?')) return;
     abandonSession();
     rerender();
@@ -233,6 +246,16 @@ export const playPage: Page = {
       else void renderSetup(root, analysis, rerender).catch((error: unknown) => root.append(h('p', { class: 'error' }, String(error))));
     };
     rerender();
-    return () => cleanup?.();
+    // Leaving the page during a Rated game counts as a resignation once the player confirms; the next page opens after the game is saved.
+    const unguard = setLeaveGuard(() => {
+      const session = activeSession();
+      if (!session || !ratedGameAtStake(session)) return true;
+      if (!confirm(RATED_LEAVE_TEXT)) return false;
+      return resignGame().then(() => true);
+    });
+    return () => {
+      unguard();
+      cleanup?.();
+    };
   },
 };
