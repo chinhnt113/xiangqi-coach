@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#e2b979"/>
+  <g stroke="#5a3a1c" stroke-width="6" opacity="0.55">
+    <line x1="0" y1="96" x2="512" y2="96"/><line x1="0" y1="416" x2="512" y2="416"/>
+    <line x1="96" y1="0" x2="96" y2="512"/><line x1="416" y1="0" x2="416" y2="512"/>
+  </g>
+  <circle cx="256" cy="256" r="168" fill="#f8ecd4" stroke="#b3261e" stroke-width="14"/>
+  <circle cx="256" cy="256" r="140" fill="none" stroke="#b3261e" stroke-width="5"/>
+  <text x="256" y="262" text-anchor="middle" dominant-baseline="central" font-size="190" font-weight="700" fill="#b3261e" font-family="KaiTi, STKaiti, 'Noto Serif CJK SC', 'Noto Sans CJK SC', 'PingFang SC', serif">帥</text>
+</svg>
