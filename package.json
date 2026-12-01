@@ -10,7 +10,8 @@
     "check:demo": "node scripts/check-demo-headless.mjs",
     "label:sheet": "tsx scripts/make-labeling-sheet.ts",
     "analyze": "tsx src/cli/analyze-position.ts",
-    "evaluate": "tsx scripts/evaluate-detectors.ts"
+    "evaluate": "tsx scripts/evaluate-detectors.ts",
+    "lessons:verify": "tsx scripts/lessons/verify-lessons.ts"
   },
   "keywords": [],
   "author": "",
