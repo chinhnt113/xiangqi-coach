@@ -10,7 +10,9 @@
     "check:demo": "node scripts/check-demo-headless.mjs",
     "label:sheet": "tsx scripts/make-labeling-sheet.ts",
     "analyze": "tsx src/cli/analyze-position.ts",
-    "evaluate": "tsx scripts/evaluate-detectors.ts"
+    "evaluate": "tsx scripts/evaluate-detectors.ts",
+    "puzzles:generate": "tsx scripts/puzzles/generate-puzzles.ts",
+    "puzzles:verify": "tsx scripts/puzzles/verify-puzzles.ts"
   },
   "keywords": [],
   "author": "",
