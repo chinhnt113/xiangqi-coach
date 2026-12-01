@@ -6,7 +6,7 @@
 // 5. completes the first move step of a lesson and checks that the lesson list shows it in progress;
 // 6. opens Progress and checks the rating chart (game and puzzle markers), the rating with its RD, the weekly habits chart and list;
 // 7. leaves a running Rated game for another page, accepts the warning and checks that the game is saved as a resignation;
-// 8. reloads the page during a Rated game and checks that the app records it as a resignation on the next start, with the notice on the home page;
+// 8. reloads the page on Play during a Rated game and checks that the next start records it as a resignation and shows the notice there;
 // 9. opens Settings and checks that the credits link to the shipped puzzle sources with the MIT notice;
 // 10. reloads offline and checks that the service worker serves the app, the engine and the puzzle data;
 // and asserts that no visible text shows a FEN, a UCI move or a square name, and that the bottom bar fits 375 px. Prints the measured timings.
@@ -254,6 +254,8 @@ async function run(chrome) {
   if (!/^\d+ ± \d+$/.test(progressRating)) throw new Error(`unexpected rating text: ${progressRating}`);
   const habitWeeks = await evaluate(`document.querySelectorAll('[data-testid=weekly-habits] li').length`);
   if (habitWeeks < 1) throw new Error('no week of habits although games were played');
+  // Games without counts are counted at once when the engine is loaded, or after a tap when it is not.
+  if (await evaluate(`Boolean(document.querySelector('[data-action=count-habits]'))`)) await click('[data-action=count-habits]');
   const habitBars = await waitFor('the habit chart with a bar', `document.querySelectorAll('[data-testid=habit-chart] .habit-bar').length`, 60_000);
   await screenshot('13-progress');
   await checkVisibleText('progress');
@@ -282,10 +284,10 @@ async function run(chrome) {
   await waitFor('the rated game', `window.xqTest.state()?.phase === 'player'`, 30_000);
   await tapMove(await evaluate(`window.xqTest.suggest('best')`));
   await waitFor('the bot reply', `(() => { const s = window.xqTest.state(); return s.phase === 'player' && s.plies === 2; })()`, 60_000);
+  // The page reloads on Play: the notice must show there, over whatever page opens first.
   await call('Page.reload', { ignoreCache: false });
-  await waitFor('the app after the reload', `document.querySelector('.bottom-nav .nav-item') && document.querySelector('main .page-view')`, 30_000);
-  await evaluate(`(() => { location.hash = '#/'; return true; })()`);
-  const recovered = await waitFor('the recovered game notice', `document.querySelector('[data-testid=recovered-game]')?.textContent`, 30_000);
+  await waitFor('the app after the reload', `location.hash === '#/play' && document.querySelector('main .page-view')`, 30_000);
+  const recovered = await waitFor('the recovered game notice', `(() => { const n = document.querySelector('[data-testid=recovered-game]'); return n && !n.hidden && n.textContent; })()`, 30_000);
   if (!recovered.includes('đầu hàng') || !recovered.includes('→')) throw new Error(`unexpected recovery notice: ${recovered}`);
   await checkVisibleText('recovered game notice');
   await call('Page.navigate', { url: isolatedUrl('#/history') });

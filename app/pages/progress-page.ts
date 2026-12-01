@@ -1,11 +1,11 @@
 // Progress: current rating with its uncertainty, the suggested bot level, the rating chart (Rated games and puzzles), habits per week from every finished game (chart and text), puzzle and lesson totals, and the way into the game history.
 //
-// A game whose habit counts are missing (a Rated game whose review did not finish before the page closed, or a game from before counts were stored) is reviewed here in the background, one game at a time, while the page stays open.
+// A game whose habit counts are missing (a Rated game whose review did not finish, a Learn game with a move the coach could not review, or a game from before counts were stored) is reviewed here, one game at a time, while the page stays open; leaving stops it between moves. When the engine is not loaded yet the page only offers a button, so opening Progress never starts the 50 MB download.
 
 import { HABITS } from '../../src/coach/index.js';
 import { suggestBotLevel } from '../../src/rating/glicko2.js';
 import { loadLessons } from '../content/content-data.js';
-import { whenEngineReady } from '../engine/engine-service.js';
+import { engineStatus, whenEngineReady } from '../engine/engine-service.js';
 import { lessonStatus } from '../lessons/lesson-steps.js';
 import { storedHabits, storeGameHabits } from '../progress/game-habits.js';
 import { habitChart } from '../progress/habit-chart.js';
@@ -23,15 +23,30 @@ const WEEKS_SHOWN = 8;
 
 const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** The weekly habits card: chart, then one line per week. `pending` games still have their habits counted. */
-function habitsCard(games: readonly StoredGame[], pending: number): HTMLElement {
+/** Counting the habits of games that have none yet: waiting for the player to start it (the engine is not loaded), running, or failed. */
+type CountState = 'waiting' | 'running' | 'failed';
+
+function countLine(missing: number, state: CountState, start: () => void): HTMLElement | null {
+  if (!missing) return null;
+  const button = (label: string): HTMLElement => h('button', { class: 'button small', type: 'button', 'data-action': 'count-habits', onclick: start }, label);
+  if (state === 'running') return h('p', { class: 'muted small', 'aria-live': 'polite', 'data-testid': 'habits-pending' }, `Thầy đang xem lại ${missing} ván để đếm lỗi…`);
+  return h(
+    'div',
+    { class: 'actions', 'data-testid': 'habits-pending' },
+    h('p', { class: state === 'failed' ? 'error small' : 'muted small' }, state === 'failed' ? `Chưa đếm được lỗi của ${missing} ván.` : `${missing} ván chưa được đếm lỗi. Thầy cần máy cờ (tải khoảng 50 MB lần đầu) để xem lại.`),
+    button(state === 'failed' ? 'Thử lại' : `Tính thói quen cho ${missing} ván`),
+  );
+}
+
+/** The weekly habits card: what is left to count, the chart, then one line per week. */
+function habitsCard(games: readonly StoredGame[], missing: number, state: CountState, start: () => void): HTMLElement {
   const weeks = weeklyHabits(games).slice(0, WEEKS_SHOWN);
   return h(
     'section',
     { class: 'card', 'data-testid': 'habits-card' },
     h('h2', {}, 'Thói quen theo tuần'),
     h('p', { class: 'muted small' }, 'Số nước đi mắc mỗi lỗi trong các ván đã chơi, theo tuần.'),
-    pending ? h('p', { class: 'muted small', 'aria-live': 'polite', 'data-testid': 'habits-pending' }, `Thầy đang xem lại ${pending} ván để đếm lỗi…`) : null,
+    countLine(missing, state, start),
     weeks.length ? habitChart(weeks) : null,
     weeks.length
       ? h(
@@ -49,17 +64,8 @@ function habitsCard(games: readonly StoredGame[], pending: number): HTMLElement 
             );
           }),
         )
-      : h('p', { class: 'muted' }, pending ? 'Chưa đếm xong.' : 'Chưa có ván nào. Chơi một ván để thầy đếm các lỗi hay gặp.'),
+      : h('p', { class: 'muted' }, games.length ? 'Các ván đã chơi chưa được đếm lỗi.' : 'Chưa có ván nào. Chơi một ván để thầy đếm các lỗi hay gặp.'),
   );
-}
-
-/** Counts the habits of `games` one by one and calls `onGame` after each; stops between games once `signal` aborts. */
-async function countMissingHabits(games: readonly StoredGame[], signal: AbortSignal, onGame: (game: StoredGame) => void): Promise<void> {
-  const analysis = await whenEngineReady();
-  for (const game of games) {
-    if (signal.aborted) return;
-    onGame({ ...game, habits: await storeGameHabits(game, analysis) });
-  }
 }
 
 export const progressPage: Page = {
@@ -84,7 +90,37 @@ export const progressPage: Page = {
     let missing = games.filter((game) => storedHabits(game) === null);
     const ratedGames = history.filter((e) => e.source === 'game').length;
 
-    let habits = habitsCard(counted, missing.length);
+    // Counting needs the engine. When it is loaded, counting starts at once; otherwise the player starts it, so opening Progress never downloads the engine by itself.
+    let state: CountState = engineStatus().state === 'ready' ? 'running' : 'waiting';
+    const redraw = (): void => {
+      const next = habitsCard(counted, missing.length, state, start);
+      habits.replaceWith(next);
+      habits = next;
+    };
+    const count = async (): Promise<void> => {
+      try {
+        const analysis = await whenEngineReady();
+        for (const game of [...missing]) {
+          if (signal.aborted) return;
+          const done: StoredGame = { ...game, habits: await storeGameHabits(game, analysis, signal) };
+          counted = counted.map((g) => (g.id === done.id ? done : g));
+          missing = missing.filter((g) => g.id !== done.id);
+          redraw();
+        }
+      } catch (error) {
+        if (signal.aborted) return;
+        console.error('Counting habits failed', error);
+        state = 'failed';
+        redraw();
+      }
+    };
+    function start(): void {
+      if (state === 'running') return;
+      state = 'running';
+      redraw();
+      void count();
+    }
+    let habits = habitsCard(counted, missing.length, state, start);
     root.append(
       h(
         'section',
@@ -121,20 +157,6 @@ export const progressPage: Page = {
       ),
       h('a', { class: 'button block', href: routeHash('history'), 'data-action': 'history' }, `Lịch sử ván cờ (${games.length} ván)`),
     );
-    if (missing.length) {
-      countMissingHabits(missing, signal, (done) => {
-        counted = counted.map((game) => (game.id === done.id ? done : game));
-        missing = missing.filter((game) => game.id !== done.id);
-        const next = habitsCard(counted, missing.length);
-        habits.replaceWith(next);
-        habits = next;
-      }).catch((error: unknown) => {
-        if (signal.aborted) return;
-        console.error('Counting habits failed', error);
-        const next = habitsCard(counted, 0);
-        habits.replaceWith(next);
-        habits = next;
-      });
-    }
+    if (missing.length && state === 'running') void count();
   },
 };

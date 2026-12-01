@@ -5,6 +5,7 @@ import { createRulesOracle, type RulesOracle } from '../../src/board/rules-oracl
 import { explainGameReview, explainMoveReview } from '../../src/coach/explain-review.js';
 import { reviewGame, START_FEN, type GameReview } from '../../src/coach/game-review.js';
 import { reviewMove } from '../../src/coach/move-review.js';
+import { createGame, playMoves } from '../../src/game/game-record.js';
 import { expectCleanNotes, scriptedEngine, type ScriptedPosition } from './scripted-engine.js';
 
 const LONE_HORSE = '4k4/9/9/9/2n6/9/9/9/9/2RK5';
@@ -80,6 +81,28 @@ describe('reviewMove', () => {
 
   it('rejects an illegal move', async () => {
     await expect(review(START_FEN, 'e0e2', [])).rejects.toThrow(/Illegal move e0e2/);
+  });
+});
+
+describe('reviewMove of a move that ends the game', () => {
+  // A lone red chariot against the black general; Red checked with every move, so i8i9 is the third perpetual check and loses.
+  const game = () => playMoves(createGame('3k5/9/9/9/9/9/9/9/9/4K3R w - - 0 1'), ['i0i9', 'd9d8', 'i9i8', 'd8d9', 'i8i9', 'd9d8', 'i9i8', 'd8d9']);
+  const reviewPerpetual = (others: { mate?: number; cp?: number; wdl: [number, number, number] }) => {
+    const g = game();
+    const engine = scriptedEngine(oracle, [{ fen: g.fen, moves: { i8i7: others, i8i6: others } }]);
+    return reviewMove(g.fen, 'i8i9', { oracle, engine, depth: 2, multipv: 5, game: g });
+  };
+
+  it('grades a perpetual-check loss as a blunder when another move plays on', async () => {
+    const r = await reviewPerpetual({ cp: 300, wdl: [700, 250, 50] });
+    expect(r.grade).toBe('blunder');
+    expect(r.reasons[0]).toEqual({ kind: 'ends_game', reason: 'perpetual_check' });
+  });
+
+  it('does not call it a blunder when every other move is mated anyway', async () => {
+    const r = await reviewPerpetual({ mate: -5, wdl: [0, 0, 1000] });
+    expect(r.grade).not.toBe('blunder');
+    expect(r.grade).not.toBe('mistake');
   });
 });
 

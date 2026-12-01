@@ -81,6 +81,9 @@ function entryIndex(state: unknown): number | null {
   return typeof index === 'number' ? index : null;
 }
 
+/** A hashchange this soon after a tap on a hash link comes from that link. */
+const LINK_NAVIGATION_MS = 1000;
+
 /**
  * Starts routing: renders the page for the current hash into `root` and again on every hash change.
  *
@@ -94,20 +97,30 @@ export function startRouter(pages: readonly Page[], root: HTMLElement, onNavigat
   let shownIndex = entryIndex(history.state) ?? 0;
   if (entryIndex(history.state) === null) history.replaceState({ ...(history.state as object | null), routerIndex: shownIndex }, '');
 
+  // An entry without an index is new, from a link tap, or one the router never showed (left by an older version of the app). Taps on hash links tell the two apart.
+  let linkTappedAt = -Infinity;
+  document.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a[href^="#"]')) linkTappedAt = Date.now();
+  }, true);
+
   /** Puts the browser back on the entry of the page on screen after the leave guard said no. */
-  const restoreShownEntry = (): void => {
+  const restoreShownEntry = (pushed: boolean): void => {
     const target = entryIndex(history.state);
-    if (target === null) history.back(); // a new entry was pushed on top of the shown one
-    else if (target !== shownIndex) history.go(shownIndex - target); // Back or Forward over one or more entries
+    if (target === null) {
+      if (pushed) history.back(); // a new entry was pushed on top of the shown one
+      else history.go(1); // Back onto an entry an older version left without an index
+    } else if (target !== shownIndex) history.go(shownIndex - target); // Back or Forward over one or more entries
   };
 
   const show = async (): Promise<void> => {
     const target = location.href;
+    const pushed = Date.now() - linkTappedAt < LINK_NAVIGATION_MS;
+    linkTappedAt = -Infinity;
     // Returning to the page on screen (after a cancelled navigation) renders nothing.
     if (target === shownUrl && controller) return;
     if (leaveGuard) {
       if (!(await leaveGuard())) {
-        if (location.href === target) restoreShownEntry();
+        if (location.href === target) restoreShownEntry(pushed);
         return;
       }
       if (location.href !== target) return; // a newer navigation renders instead

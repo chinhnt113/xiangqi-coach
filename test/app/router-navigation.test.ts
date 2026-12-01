@@ -46,10 +46,19 @@ function fakeBrowser(hash: string) {
     go,
   });
   vi.stubGlobal('window', { addEventListener: (_type: string, listener: () => void) => listeners.push(listener) });
-  vi.stubGlobal('document', { createElement: () => new FakeElement(), title: '' });
+  const clickListeners: ((event: { target: unknown }) => void)[] = [];
+  vi.stubGlobal('document', { createElement: () => new FakeElement(), title: '', addEventListener: (_type: string, listener: (event: { target: unknown }) => void) => clickListeners.push(listener) });
+  // The router only asks a click target whether it sits in a hash link.
+  class FakeLink {
+    closest(): FakeLink {
+      return this;
+    }
+  }
+  vi.stubGlobal('Element', FakeLink);
   return {
     /** A link tap: a new entry on top of the current one. */
     tap(to: string) {
+      clickListeners.forEach((listener) => listener({ target: new FakeLink() }));
       entries.splice(index + 1);
       entries.push({ url: BASE + to, state: null });
       index += 1;
@@ -61,6 +70,10 @@ function fakeBrowser(hash: string) {
       fire();
     },
     urls: () => entries.map((entry) => entry.url.slice(BASE.length)),
+    forgetState: (at: number) => {
+      const entry = entries[at];
+      if (entry) entry.state = null;
+    },
     index: () => index,
   };
 }
@@ -111,8 +124,8 @@ describe('startRouter', () => {
   });
 
   describe('when the leave guard says no', () => {
-    const setup = async () => {
-      const browser = fakeBrowser('#/');
+    const setup = async (startHash = '#/') => {
+      const browser = fakeBrowser(startHash);
       let renders = 0;
       const unguard: (() => void)[] = [];
       const pages = [
@@ -139,6 +152,29 @@ describe('startRouter', () => {
       expect(browser.index()).toBe(1);
       expect(renders()).toBe(1);
       release();
+    });
+
+    it('returns to the page after Back onto an entry an older version left without an index', async () => {
+      const browser = fakeBrowser('#/');
+      let renders = 0;
+      const release: (() => void)[] = [];
+      startRouter(
+        [page('', () => undefined), page('play', () => {
+          renders += 1;
+          release.push(setLeaveGuard(() => false));
+        })],
+        new FakeElement() as unknown as HTMLElement,
+        () => undefined,
+      );
+      await settle();
+      browser.tap('#/play');
+      await settle();
+      browser.forgetState(0); // the home entry as an older version left it
+      browser.back();
+      await settle();
+      expect(browser.index()).toBe(1);
+      expect(renders).toBe(1);
+      release.forEach((remove) => remove());
     });
 
     it('returns to the page after a link tap, leaving one entry per page', async () => {

@@ -68,7 +68,8 @@ p { margin: 6px 0; }
 .page { max-width: 1040px; margin: 0 auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 /* Storage upgrade waiting for another tab. */
 .notice-banner { margin: 0; padding: 8px 12px; background: var(--warn); color: #fff; text-align: center; }
-.notice { border-color: var(--warn); border-width: 2px; }
+.notice-banner.recovered { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; background: var(--accent); color: var(--accent-text); }
+.notice-banner.recovered[hidden] { display: none; }
 /* The router's per-visit container; its children lay out as children of .page. */
 .page-view { display: contents; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }

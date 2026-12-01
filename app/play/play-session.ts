@@ -10,16 +10,15 @@ import { botLevel, type BotLevel, type BotLevelId } from '../../src/bot/bot-leve
 import { playBotMove } from '../../src/bot/choose-bot-move.js';
 import { buildCoachSheet, explainMoveReview, explainPosition, reviewMove, type MoveReview } from '../../src/coach/index.js';
 import { createGame, playMove, resign, undo, type Game } from '../../src/game/game-record.js';
-import { updateFromBotGame } from '../../src/rating/glicko2.js';
 import type { Analysis } from '../engine/engine-service.js';
 import { timings } from '../engine/timings.js';
 import { habitCounts, storeGameHabits } from '../progress/game-habits.js';
-import { loadRating, saveFinishedGame, saveRatedGameInProgress } from '../storage/database.js';
-import type { GameMode, RatingEntry, StoredGame } from '../storage/storage-schema.js';
+import { saveFinishedGame, saveRatedGameInProgress } from '../storage/database.js';
+import type { GameMode, StoredGame } from '../storage/storage-schema.js';
 import { errorText } from '../ui/error-text.js';
-import { outcomeFor, outcomeScore, resultSentence } from '../ui/vietnamese-labels.js';
+import { resultSentence } from '../ui/vietnamese-labels.js';
 import { LEARN_SEARCH, moveFeedback, threatWarning, type MoveFeedback, type ThreatWarning } from './learn-coach.js';
-import { holdRatedGameLock } from './rated-game-recovery.js';
+import { holdRatedGameLock, rateBotGame } from './rated-game-recovery.js';
 
 export interface GameSetup {
   readonly side: Side;
@@ -86,7 +85,13 @@ export function abandonSession(): void {
   changed();
 }
 
+/** The review of the last Rated game, running in the background until a new game starts. */
+let backgroundReview: AbortController | null = null;
+
 export function startSession(setup: GameSetup, analysis: Analysis): void {
+  // The engine serves one search at a time: the new game must not wait behind the previous game's review.
+  backgroundReview?.abort();
+  backgroundReview = null;
   const session: Session = {
     id: `${Date.now().toString(36)}-${randomUint32().toString(36)}`,
     side: setup.side,
@@ -245,7 +250,8 @@ class SessionFlow {
     session.highlights = [];
     session.feedback = null;
     session.showReasons = false;
-    if (session.mode !== 'learn' || session.game.status.result !== 'ongoing') {
+    // Learn mode reviews every move of the player, also one that ends the game: a third repetition or perpetual check that throws a game away stops like any mistake, and only "Giữ nước" ends the game.
+    if (session.mode !== 'learn') {
       this.nextTurn();
       return;
     }
@@ -337,6 +343,8 @@ class SessionFlow {
     const plies = session.game.plies;
     // Learn mode: the reviews of the moves still in the game (a take-back replaced the review at its ply).
     const learnReviews = this.reviews.flatMap((review, index) => (review && plies[index]?.move === review.move ? [review] : []));
+    // Counts are stored only when every move of the player was reviewed; otherwise they stay missing and Progress or Review computes them from a full game review.
+    const reviewedAll = learnReviews.length === plies.filter((ply) => ply.side === session.side).length;
     const stored: StoredGame = {
       id: session.id,
       date: new Date().toISOString(),
@@ -346,17 +354,14 @@ class SessionFlow {
       moves: plies.map((ply) => ply.move),
       result,
       reason,
-      ...(session.mode === 'learn' ? { habits: habitCounts(learnReviews) } : {}),
+      ...(session.mode === 'learn' && reviewedAll ? { habits: habitCounts(learnReviews) } : {}),
     };
     try {
       await this.markerSaved;
       if (session.mode === 'rated') {
-        const before = await loadRating();
-        const after = updateFromBotGame(before, session.level, outcomeScore(outcomeFor(result, session.side)));
-        const entry: RatingEntry = { date: stored.date, source: 'game', ref: stored.id, before, after };
-        const ratingChange = { before: before.rating, after: after.rating };
-        await saveFinishedGame({ ...stored, ratingChange }, { entry });
-        session.end = { ...session.end, rating: ratingChange, saved: true };
+        // The rating is read and updated inside the save's transaction; a game already recorded (by the start-up recovery in another tab) keeps its one rating change.
+        const saved = await saveFinishedGame(stored, rateBotGame(stored));
+        session.end = { ...session.end, ...(saved.ratingChange ? { rating: saved.ratingChange } : {}), saved: true };
       } else {
         await saveFinishedGame(stored);
         session.end = { ...session.end, saved: true };
@@ -367,7 +372,16 @@ class SessionFlow {
     }
     this.release();
     if (flow === this) changed();
-    // Rated games: the habit counts come from the game review, run after the result is saved. If the page closes first, Progress or the game's Review computes them later.
-    if (session.mode === 'rated') storeGameHabits(stored, this.analysis).catch((error: unknown) => console.error('Reviewing the Rated game failed', error));
+    // Rated games: the habit counts come from the game review, run after the result is saved while no other game is played. A new game stops it; Progress or the game's Review computes the counts later.
+    if (session.mode === 'rated') {
+      const review = new AbortController();
+      backgroundReview = review;
+      storeGameHabits(stored, this.analysis, review.signal).then(
+        () => backgroundReview === review && (backgroundReview = null),
+        (error: unknown) => {
+          if (!review.signal.aborted) console.error('Reviewing the Rated game failed', error);
+        },
+      );
+    }
   }
 }

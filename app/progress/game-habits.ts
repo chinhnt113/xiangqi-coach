@@ -1,4 +1,4 @@
-// Habit counts of finished games, for the weekly habits on the Progress page. Learn games count them at the end from the reviews made during play; Rated games run the game review after the result is saved. A game whose count is still missing (the page closed before the review finished, or a game from before habits were stored) is reviewed when Progress or its Review opens.
+// Habit counts of finished games, for the weekly habits on the Progress page. Learn games count them at the end from the reviews made during play, when every move of the player was reviewed; Rated games run the game review after the result is saved, until a new game starts. A game whose count is still missing is reviewed when its Review opens, or from Progress (see progress-page.ts).
 
 import { reviewGame, reviewMove, type GameReview, type MoveReview, type ReasonKind } from '../../src/coach/index.js';
 import { createGame, playMove, type Game } from '../../src/game/game-record.js';
@@ -47,22 +47,13 @@ export async function computeGameReview(game: StoredGame, { oracle, engine }: An
   return review;
 }
 
-const storing = new Map<string, Promise<HabitCount[]>>();
-
-/** Reviews a stored game and saves the review with its habit counts. One run per game at a time; a second call for the same game shares it. */
-export function storeGameHabits(game: StoredGame, analysis: Analysis): Promise<HabitCount[]> {
-  let run = storing.get(game.id);
-  if (!run) {
-    run = computeGameReview(game, analysis)
-      .then(async (review) => {
-        const habits = habitCounts(review.reviews);
-        await saveGameReview(game.id, review, habits);
-        return habits;
-      })
-      .finally(() => storing.delete(game.id));
-    storing.set(game.id, run);
-  }
-  return run;
+/** Reviews a stored game and saves the review with its habit counts. Stops with an AbortError between moves once `signal` aborts. */
+export async function storeGameHabits(game: StoredGame, analysis: Analysis, signal?: AbortSignal): Promise<HabitCount[]> {
+  const review = await computeGameReview(game, analysis, undefined, signal);
+  if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
+  const habits = habitCounts(review.reviews);
+  await saveGameReview(game.id, review, habits);
+  return habits;
 }
 
 /** The habit counts of a stored game: stored, else from its stored review, else null (not computed yet). */

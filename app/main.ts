@@ -3,7 +3,7 @@
 // To add a page: write app/pages/<name>-page.ts exporting a Page (see router.ts) and add it to PAGES. Pages with a `nav` entry appear in the bottom bar.
 
 import { whenEngineReady } from './engine/engine-service.js';
-import { recoverRatedGame } from './play/rated-game-recovery.js';
+import { onRecoveryNotice, recoverRatedGames } from './play/rated-game-recovery.js';
 import { historyPage } from './pages/history-page.js';
 import { homePage } from './pages/home-page.js';
 import { lessonsPage } from './pages/lessons-page.js';
@@ -27,6 +27,18 @@ function shell(): { main: HTMLElement; nav: HTMLElement } {
   // Shown while the database upgrade waits for another tab that still has the old version open.
   const blocked = h('p', { class: 'notice-banner', role: 'alert', hidden: true }, BLOCKED_TEXT);
   onStorageBlocked((isBlocked) => (blocked.hidden = !isBlocked));
+  // Shown over whatever page opens first when a Rated game a closed page left in progress was recorded.
+  const recoveredText = h('span', {});
+  const recovered = h(
+    'div',
+    { class: 'notice-banner recovered', role: 'status', hidden: true, 'data-testid': 'recovered-game' },
+    recoveredText,
+    h('button', { class: 'button small', type: 'button', onclick: () => (recovered.hidden = true) }, 'Đã hiểu'),
+  );
+  onRecoveryNotice((text) => {
+    recoveredText.textContent = recovered.hidden ? text : `${recoveredText.textContent ?? ''} ${text}`;
+    recovered.hidden = false;
+  });
   const nav = h('nav', { class: 'bottom-nav', 'aria-label': 'Điều hướng chính' });
   const header = h(
     'header',
@@ -34,7 +46,7 @@ function shell(): { main: HTMLElement; nav: HTMLElement } {
     h('a', { class: 'brand', href: routeHash('') }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }, '帥'), 'Học cờ tướng'),
     h('a', { class: 'icon-link', href: routeHash('settings'), 'aria-label': 'Cài đặt' }, '⚙'),
   );
-  document.body.replaceChildren(header, blocked, main, nav);
+  document.body.replaceChildren(header, blocked, recovered, main, nav);
   return { main, nav };
 }
 
@@ -46,7 +58,7 @@ async function main(): Promise<void> {
     return { page, link };
   });
   // Before the first page reads the rating, so it shows the rating after the recovered game.
-  await recoverRatedGame().catch((error: unknown) => console.error('Recording the Rated game left in progress failed', error));
+  await recoverRatedGames().catch((error: unknown) => console.error('Recording the Rated games left in progress failed', error));
   startRouter(PAGES, main, (_route, page) => {
     for (const { page: target, link } of links) {
       if (target === page || target.route === page.navParent) link.setAttribute('aria-current', 'page');

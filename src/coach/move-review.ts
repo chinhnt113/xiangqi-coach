@@ -198,10 +198,10 @@ export async function reviewMove(fen: string, move: string, options: ReviewOptio
   const materialLoss = best.goals && played.goals ? best.goals.materialGain - played.goals.materialGain : null;
   const bestMates = best.mate !== null && best.mate > 0;
   const bestMated = best.mate !== null && best.mate < 0;
-  // A move that ends the game in a draw or a loss is told as that (reason ends_game), not as a mate missed; a loss it could avoid grades like walking into mate.
+  // A move that ends the game in a draw or a loss is told as that (reason ends_game), not as a mate missed; a loss it could avoid grades like walking into mate, unless the best line is mated too.
   const endedBadly = ended !== null && ended.result !== winFor(sheet.sideToMove);
   const mate: Mate = endedBadly
-    ? ended.result !== 'draw' && played.lossCp > 0
+    ? ended.result !== 'draw' && played.lossCp > 0 && !bestMated
       ? 'allowed'
       : null
     : played.mate !== null && played.mate < 0 && !bestMated

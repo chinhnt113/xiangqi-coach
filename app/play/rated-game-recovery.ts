@@ -1,12 +1,13 @@
-// A Rated game counts for rating even when the page is reloaded or closed mid-game. Once the player has moved, play-session.ts writes a marker after every move (RatedGameInProgress) and holds a Web Lock named after the game while it runs. At start-up the app asks for that lock: it is granted once no live page plays the game (a reloaded page releases it as it unloads), and the game is then recorded as the player's resignation, or with its real result when the last move already ended it. The home page says so once.
+// A Rated game counts for rating even when the page is reloaded or closed mid-game. Once the player has moved, play-session.ts writes a marker for the game after every move (RatedGameInProgress, one per game id, so two tabs never overwrite each other) and holds a Web Lock named after the game while it runs. At start-up the app asks for the lock of every marker: it is granted once no live page plays the game (a reloaded page releases it as it unloads), and the game is then recorded as the player's resignation, or with its real result when the last move already ended it. A banner over the first page says so.
 //
-// The lock keeps a second tab of the app from recording a game that the first tab is still playing: that request waits until the first tab ends the game, which removes the marker. Browsers without Web Locks skip that check.
+// The lock keeps a second tab of the app from recording a game that the first tab is still playing: that request waits until the first tab ends the game, which removes the marker. Browsers without Web Locks skip that check; saving is idempotent anyway (rating-writes.ts), so a game is never rated twice.
 
 import { botLevel } from '../../src/bot/bot-levels.js';
 import { createGame, playMoves, resign } from '../../src/game/game-record.js';
-import { updateFromBotGame, type GlickoRating } from '../../src/rating/glicko2.js';
-import { ratedGameInProgressId, settleRatedGameInProgress } from '../storage/database.js';
-import type { RatedGameInProgress, RatingEntry, StoredGame } from '../storage/storage-schema.js';
+import { updateFromBotGame } from '../../src/rating/glicko2.js';
+import { ratedGamesInProgress, settleRatedGameInProgress } from '../storage/database.js';
+import type { RateGame } from '../storage/rating-writes.js';
+import type { RatedGameInProgress, StoredGame } from '../storage/storage-schema.js';
 import { outcomeFor, outcomeScore, resultSentence, signedDelta } from '../ui/vietnamese-labels.js';
 
 const lockName = (gameId: string): string => `xiangqi-coach-rated-game-${gameId}`;
@@ -35,50 +36,56 @@ function whenLockFree<T>(gameId: string, work: () => Promise<T>): Promise<T> {
   return 'locks' in navigator ? navigator.locks.request(lockName(gameId), work) : work();
 }
 
-/** The finished game and rating entry for a marker: the game replayed, resigned by the player unless its last move ended it. */
-export function abandonedGameRecord(marker: RatedGameInProgress, before: GlickoRating, now = new Date()): { game: StoredGame; entry: RatingEntry } {
+/** The rating update of a finished Rated game against the bot, from the rating stored when it is saved. */
+export function rateBotGame(game: Pick<StoredGame, 'level' | 'side' | 'result'>): RateGame {
+  return (before) => updateFromBotGame(before, botLevel(game.level), outcomeScore(outcomeFor(game.result, game.side)));
+}
+
+/** The finished game for a marker: the game replayed, resigned by the player unless its last move ended it. The rating change is added when it is saved. */
+export function abandonedGame(marker: RatedGameInProgress, now = new Date()): StoredGame {
   let record = playMoves(createGame(), marker.moves);
   if (record.status.result === 'ongoing') record = resign(record, marker.side);
   const { result, reason } = record.status;
   if (result === 'ongoing' || reason === null) throw new Error('A resigned game is over'); // unreachable: resign ends the game
-  const after = updateFromBotGame(before, botLevel(marker.level), outcomeScore(outcomeFor(result, marker.side)));
-  const date = now.toISOString();
-  return {
-    game: { id: marker.id, date, side: marker.side, level: marker.level, mode: 'rated', moves: marker.moves, result, reason, ratingChange: { before: before.rating, after: after.rating } },
-    entry: { date, source: 'game', ref: marker.id, before, after },
-  };
+  return { id: marker.id, date: now.toISOString(), side: marker.side, level: marker.level, mode: 'rated', moves: marker.moves, result, reason };
 }
 
-let notice: string | null = null;
-
-/** How long start-up waits for the lock of a reloaded page to be released before the first page renders. */
+/** How long start-up waits for the locks of a reloaded page to be released before the first page renders. */
 const START_WAIT_MS = 1500;
 
-/**
- * Records a Rated game left in progress by a page that is gone. Run once at start-up, before the first page reads the rating. Resolves when the game is recorded, or after a short wait while another live tab still plays it (the recording then happens when that tab lets go of the game, if the marker is still there).
- */
-export async function recoverRatedGame(): Promise<void> {
-  const id = await ratedGameInProgressId();
-  if (id === null) return;
-  const recorded = whenLockFree(id, () => settleRatedGameInProgress(id, (marker, before) => abandonedGameRecord(marker, before))).then(
-    (game) => game && setNotice(game),
-    (error: unknown) => console.error('Recording the Rated game left in progress failed', error),
-  );
-  await Promise.race([recorded, new Promise((resolve) => setTimeout(resolve, START_WAIT_MS))]);
+const noticeListeners = new Set<(text: string) => void>();
+
+/** Calls `listener` with a Vietnamese sentence each time a Rated game left in progress is recorded. main.ts shows it as a banner over whatever page is open. */
+export function onRecoveryNotice(listener: (text: string) => void): () => void {
+  noticeListeners.add(listener);
+  return () => void noticeListeners.delete(listener);
 }
 
-function setNotice(game: StoredGame): void {
+function noticeFor(game: StoredGame): string {
   const change = game.ratingChange;
   const points = change ? ` Điểm: ${Math.round(change.before)} → ${Math.round(change.after)} (${signedDelta(change.after - change.before)}).` : '';
-  notice =
-    game.reason === 'resignation'
-      ? `Ván Thi đấu lần trước bị bỏ dở khi trang đóng lại nên được tính là bạn đầu hàng.${points}`
-      : `Ván Thi đấu lần trước đã được lưu. ${resultSentence(game.result, game.reason, game.side)}${points}`;
+  return game.reason === 'resignation'
+    ? `Ván Thi đấu lần trước bị bỏ dở khi trang đóng lại nên được tính là bạn đầu hàng.${points}`
+    : `Ván Thi đấu lần trước đã được lưu. ${resultSentence(game.result, game.reason, game.side)}${points}`;
 }
 
-/** The notice about a recovered game, once; null afterwards or when nothing was recovered. */
-export function takeRecoveryNotice(): string | null {
-  const text = notice;
-  notice = null;
-  return text;
+/**
+ * Records every Rated game left in progress by a page that is gone, each once its lock is free. Run once at start-up, before the first page reads the rating. Resolves when they are recorded, or after a short wait while another live tab still plays one (that game is recorded when the tab lets go of it, if its marker is still there).
+ */
+export async function recoverRatedGames(): Promise<void> {
+  const ids = await ratedGamesInProgress();
+  const recorded = ids.map((id) =>
+    whenLockFree(id, () =>
+      settleRatedGameInProgress(id, (marker) => {
+        const game = abandonedGame(marker);
+        return { game, rate: rateBotGame(game) };
+      }),
+    ).then(
+      (game) => {
+        if (game) for (const listener of noticeListeners) listener(noticeFor(game));
+      },
+      (error: unknown) => console.error('Recording a Rated game left in progress failed', error),
+    ),
+  );
+  await Promise.race([Promise.all(recorded), new Promise((resolve) => setTimeout(resolve, START_WAIT_MS))]);
 }
