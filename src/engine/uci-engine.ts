@@ -1,6 +1,8 @@
 // UCI client for Pikafish over any UciTransport (native process or WASM worker).
 //
 // analyse() runs one MultiPV search and resolves with the deepest exact line per rank. Calls are serialized: a second call waits until the first ends. Every search is bracketed by isready/readyok before `go` and `bestmove` after.
+//
+// Every search starts with `ucinewgame`, so the same position gives the same result whatever ran before. A position Pikafish refuses fails the search with the engine's `CRITICAL ERROR` line: native Pikafish exits on it, while the WASM build keeps running and would search the previous position.
 
 import { parseInfoLine, recordDeepest, type InfoLine } from './parse-info-line.js';
 import type { UciTransport } from './uci-transport.js';
@@ -127,6 +129,8 @@ export class UciEngine {
 
     return new Promise<EngineResult>((resolve, reject) => {
       const table = new Map<number, InfoLine>();
+      /** The engine's `CRITICAL ERROR` line for this search, if it refused the position. */
+      let rejected: string | null = null;
       const timeoutMs =
         options.movetime !== undefined ? options.movetime + this.#movetimeGraceMs : this.#depthTimeoutMs;
       let phase: 'uci' | 'ready' | 'search' = this.#initialized ? 'ready' : 'uci';
@@ -157,8 +161,13 @@ export class UciEngine {
         ...(options.movetime !== undefined ? ['movetime', String(options.movetime)] : []),
       ].join(' ');
 
-      this.#onFailure = (error) => finish(error);
+      // Native Pikafish exits right after printing the reason; report the reason, not the exit.
+      this.#onFailure = (error) => finish(rejected === null ? error : new Error(rejected));
       this.#onLine = (line) => {
+        if (line.includes('CRITICAL ERROR')) {
+          rejected ??= line.trim();
+          return;
+        }
         if (phase === 'uci') {
           if (line.trim() !== 'uciok') return;
           this.#initialized = true;
@@ -166,10 +175,15 @@ export class UciEngine {
           startSync();
         } else if (phase === 'ready') {
           if (line.trim() !== 'readyok') return;
+          // Pikafish prints the error while handling `position`, before readyok, so `go` is never sent.
+          if (rejected !== null) {
+            finish(new Error(rejected));
+            return;
+          }
           phase = 'search';
           send(goCommand);
         } else if (line.startsWith('bestmove')) {
-          finish(null, buildResult(fen, table));
+          finish(rejected === null ? null : new Error(rejected), buildResult(fen, table));
         } else {
           const info = parseInfoLine(line);
           if (info) recordDeepest(table, info);
