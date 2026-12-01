@@ -17,7 +17,7 @@ Each entry says what was decided and why. Thresholds were picked from a handful 
 - Analysis runs on the device, so there is no analysis server. WASM runs at about 46 to 48% of native speed. One WASM thread with MultiPV 5 reaches depth 17 in 1 s on an M4 and depth 15 in 1 s on a measured mid-range Android phone, far beyond what the 1000 to 2300 audience needs.
 - One thread by default. On the phone, 2 threads were no faster than 1 and 4 threads gave the same depth; multi-threaded search is also not reproducible. A "deep analysis" option may use up to 4.
 - The net is about 50 MB and does not compress (already zstd). It loads once, is cached for good, and never blocks lessons or puzzles, which ship precomputed analysis. The first download took 40.7 s on the measured phone.
-- The net is split into 20 MB parts so every file stays under Cloudflare Pages' 25 MiB limit. The app deploys to GitHub Pages, which cannot set the COOP and COEP headers the threaded build needs, so a service worker (`demo/coi-sw.js`) adds them.
+- The net is split into 20 MB parts so every file stays under Cloudflare Pages' 25 MiB limit. The app deploys to GitHub Pages, which cannot set the COOP and COEP headers the threaded build needs, so its service worker (`app/sw.js`) adds them; the demo does the same with `demo/coi-sw.js`.
 - `INITIAL_MEMORY` is 128 MB: enough for the 61 MiB net plus hash, and phones kill tabs with large memory use. Speed did not change.
 - Native Pikafish at a pinned commit (`scripts/build-pikafish-native.sh`) runs tests and build-time analysis: twice as fast and deterministic with one thread.
 - `ucinewgame` before every search. Without it the hash carried over, and the same move graded "Nước tốt" on a fresh engine but "Chưa chính xác" after an earlier analysis.
@@ -60,6 +60,7 @@ Each rule exists because the first version broke it.
 - A 5-ply endgame line ending in a capture was cut at 4 plies and lost the capture; the window keeps a trailing capture at odd length.
 - Notes name pieces ("pháo đỏ") and highlight squares instead of printing coordinates; Vietnamese players do not read "h9". When one note mentions two pieces of the same kind and side, each gets its file from its owner's side ("pháo đỏ cột 2").
 - A mating line in a review is told once, as the mate, not again as material lost.
+- A move that ends the game is judged by the app's end rules, never by a search of the position after it. The review page failed for good on a 60-move draw: the position after the 120th quiet ply has a counter Pikafish refuses. The engine also sees only a FEN, so the move that completed a threefold repetition out of a won position was graded "Nước tốt". Reviews and the bot now take the game record.
 
 ## Open questions
 

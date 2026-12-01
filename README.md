@@ -2,7 +2,20 @@
 
 Analysis core for a free, open-source xiangqi (Chinese chess) teaching app. Given a position, it builds a fact sheet: engine evaluation plus concepts a learner can act on (hanging pieces, cannon screen threats, pins, open files, palace safety). Every threat in the fact sheet carries an engine verdict, so later explanations never claim a threat the engine refutes.
 
-Status: prototype. Project context lives in `docs/`: [project overview](docs/project-overview.md), [architecture](docs/architecture.md), [decisions](docs/decisions.md) and [research summary](docs/research-summary.md).
+Status: prototype. Project context lives in `docs/`: [project overview](docs/project-overview.md), [architecture](docs/architecture.md), [the app](docs/app.md), [decisions](docs/decisions.md) and [research summary](docs/research-summary.md).
+
+## App
+
+`app/` is the PWA: play against the bot with the coach, game review, puzzles, lessons, rating and progress, all in Vietnamese and offline after the first load. [docs/app.md](docs/app.md) has the structure, the commands and the storage format.
+
+```bash
+PIKAFISH_WASM_DIR=engine-bin/wasm npm run build:app   # dist/ for static hosting
+npm run serve:app                                     # http://localhost:8772/xiangqi-coach/
+npm run check:app                                     # in a second shell: headless Chrome check
+PIKAFISH_WASM_DIR=engine-bin/wasm scripts/deploy-gh-pages.sh   # publish dist/ on the gh-pages branch
+```
+
+The deploy script pushes a fast-forward commit on top of `origin/gh-pages` and never force-pushes; see Deploy in [docs/app.md](docs/app.md).
 
 ## Requirements
 
