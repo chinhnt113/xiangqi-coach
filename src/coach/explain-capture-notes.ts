@@ -22,7 +22,7 @@ export interface CaptureNotes {
 /** Plies of a line quoted in a note. */
 export const LINE_PLIES = 6;
 
-const WHY: Readonly<Record<NonNullable<CaptureClaim['why']>, string>> = {
+export const WHY: Readonly<Record<NonNullable<CaptureClaim['why']>, string>> = {
   undefended: 'không có quân nào bảo vệ',
   'cheaper-attacker': 'quân tấn công rẻ hơn nó, nên ăn xong bị ăn lại vẫn lời',
 };

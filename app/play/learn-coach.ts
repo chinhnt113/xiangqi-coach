@@ -3,7 +3,7 @@
 // After a move: a mistake or blunder stops the game. The coach shows the grade and the habit question first, without the answer, and highlights squares that point at the problem without giving away the better move. The player then takes the move back, keeps it, or asks for the reasons. A smaller slip (inaccuracy) shows as a quiet note and the bot plays on. Good moves get a quiet grade.
 // Before a move: when the opponent threatens to win material, the coach asks the threat question; the threat notes stay hidden until the player asks.
 
-import { GRADE_VI, HABITS, type CoachNote, type MoveReview } from '../../src/coach/index.js';
+import { gradeLabel, HABITS, type CoachNote, type MoveReview } from '../../src/coach/index.js';
 
 /**
  * Search settings for every Learn-mode analysis: the coach sheet prefetched while the player thinks and the review of the player's move share them, so the review reuses the prefetched searches (see CachedUciEngine).
@@ -28,8 +28,8 @@ export type MoveFeedback =
 const REVEALING = new Set(['missed_mate', 'positional', 'grade', 'question']);
 
 /** Feedback on the player's move. `notes` are explainMoveReview(review). */
-export function moveFeedback(review: Pick<MoveReview, 'grade' | 'reasons' | 'move'>, notes: readonly CoachNote[]): MoveFeedback {
-  const grade = GRADE_VI[review.grade];
+export function moveFeedback(review: Pick<MoveReview, 'grade' | 'reasons' | 'move' | 'played'>, notes: readonly CoachNote[]): MoveFeedback {
+  const grade = gradeLabel(review);
   const questions = [...new Set(review.reasons.map((reason) => HABITS[reason.kind].question))];
   if (review.grade === 'mistake' || review.grade === 'blunder') {
     const pointers = notes.filter((n) => !REVEALING.has(n.topic)).flatMap((n) => n.squares);
