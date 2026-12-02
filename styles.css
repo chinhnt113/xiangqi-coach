@@ -169,7 +169,7 @@ select { min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px s
 .ply-number { min-width: 1.8em; color: var(--muted); }
 .badge { margin-left: auto; padding: 0 6px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; }
 .grade-best .badge, .grade-good .badge { color: var(--good); }
-.grade-inaccuracy .badge { color: var(--warn); }
+.grade-inaccuracy .badge, .grade-missed .badge { color: var(--warn); }
 .grade-mistake .badge, .grade-blunder .badge { color: #fff; background: var(--danger); }
 
 .history { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
