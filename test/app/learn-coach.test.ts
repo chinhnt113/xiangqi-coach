@@ -4,9 +4,10 @@ import { HABITS } from '../../src/coach/index.js';
 import { moveFeedback, threatWarning } from '../../app/play/learn-coach.js';
 
 const n = (topic: string, squares: string[] = []): CoachNote => ({ topic, text: topic, squares });
-const review = (grade: MoveReview['grade'], kinds: ReviewReason['kind'][] = []): Pick<MoveReview, 'grade' | 'reasons' | 'move'> => ({
+const review = (grade: MoveReview['grade'], kinds: ReviewReason['kind'][] = [], missedChance = false): Pick<MoveReview, 'grade' | 'reasons' | 'move' | 'missedChance'> => ({
   grade,
   move: 'h2e2',
+  missedChance,
   // Only the kind is read by moveFeedback.
   reasons: kinds.map((kind) => ({ kind }) as ReviewReason),
 });
@@ -18,6 +19,11 @@ describe('moveFeedback', () => {
     expect(feedback).toMatchObject({ kind: 'stop', grade: 'Sai lầm lớn', squares: ['c6', 'c9'], reasons: notes });
     if (feedback.kind !== 'stop') throw new Error('expected stop');
     expect(feedback.question).toBe(`${HABITS.ignored_threat.question} ${HABITS.missed_mate.question}`);
+  });
+
+  it('stops on a missed capture that still holds the position, labelled as a missed chance', () => {
+    expect(moveFeedback(review('blunder', ['missed_capture'], true), [n('missed_capture', ['e2', 'e6'])])).toMatchObject({ kind: 'stop', grade: 'Bỏ lỡ cơ hội', squares: ['e2', 'e6'] });
+    expect(moveFeedback(review('blunder', ['missed_capture']), [])).toMatchObject({ kind: 'stop', grade: 'Sai lầm lớn' });
   });
 
   it('stops on a mistake and falls back to the played move squares when every note would reveal the answer', () => {

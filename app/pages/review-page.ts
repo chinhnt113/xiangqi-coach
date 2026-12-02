@@ -2,7 +2,7 @@
 //
 // The review is computed once and kept with the game, together with its habit counts (see progress/game-habits.ts).
 
-import { explainGameReview, explainMoveReview, GRADE_VI, type CoachNote, type GameMoveReview, type GameReview, type MoveGrade } from '../../src/coach/index.js';
+import { explainGameReview, explainMoveReview, gradeLabel, isMissedChance, type CoachNote, type GameMoveReview, type GameReview, type MoveGrade } from '../../src/coach/index.js';
 import { createGame } from '../../src/game/game-record.js';
 import { createBoardView } from '../board/board-view.js';
 import { checkSquare, moveListOf } from '../board/game-helpers.js';
@@ -17,6 +17,9 @@ import { formatDate, MODE_LABEL, resultSentence, SIDE_LABEL } from '../ui/vietna
 
 const GRADE_CLASS: Record<MoveGrade, string> = { best: 'best', good: 'good', inaccuracy: 'inaccuracy', mistake: 'mistake', blunder: 'blunder' };
 const GRADE_SHORT: Record<MoveGrade, string> = { best: '!!', good: '!', inaccuracy: '?!', mistake: '?', blunder: '??' };
+/** A missed chance keeps its grade for counting but shows as its own, milder badge (see isMissedChance). */
+const gradeClass = (r: GameMoveReview): string => (isMissedChance(r) ? 'missed' : GRADE_CLASS[r.grade]);
+const gradeShort = (r: GameMoveReview): string => (isMissedChance(r) ? 'lỡ' : GRADE_SHORT[r.grade]);
 
 function notesList(notes: readonly CoachNote[], onPick: (note: CoachNote) => void, testId?: string): HTMLElement {
   return h(
@@ -55,10 +58,10 @@ function renderReview(root: HTMLElement, stored: StoredGame, review: GameReview)
     const r = byPly.get(index + 1);
     const item = h(
       'button',
-      { class: `review-ply${r ? ` grade-${GRADE_CLASS[r.grade]}` : ''}`, type: 'button', onclick: () => go(index + 1) },
+      { class: `review-ply${r ? ` grade-${gradeClass(r)}` : ''}`, type: 'button', onclick: () => go(index + 1) },
       h('span', { class: 'ply-number' }, index % 2 === 0 ? `${Math.floor(index / 2) + 1}.` : ''),
       h('span', {}, text),
-      r ? h('span', { class: 'badge', title: GRADE_VI[r.grade] }, GRADE_SHORT[r.grade]) : null,
+      r ? h('span', { class: 'badge', title: gradeLabel(r) }, gradeShort(r)) : null,
     );
     list.append(h('li', {}, item));
     return item;
@@ -83,7 +86,7 @@ function renderReview(root: HTMLElement, stored: StoredGame, review: GameReview)
       board.setHighlights([]);
     } else if (r) {
       const notes = explainMoveReview(r);
-      moveText.textContent = `Nước của bạn: ${texts[ply - 1] ?? ''} · ${GRADE_VI[r.grade]}`;
+      moveText.textContent = `Nước của bạn: ${texts[ply - 1] ?? ''} · ${gradeLabel(r)}`;
       moveNotes.replaceChildren(notesList(notes, (n) => board.setHighlights(n.squares), 'move-notes'));
       board.setHighlights(notes[1]?.squares ?? notes[0]?.squares ?? []);
     } else {

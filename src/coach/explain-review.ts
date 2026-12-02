@@ -4,7 +4,7 @@ import { parseFen } from '../board/parse-fen.js';
 import type { GameEndReason } from '../game/game-status.js';
 import { claimSquares } from './capture-claims.js';
 import { moveSquares, note, pawnsAbout, vietnameseNumber, type CoachNote } from './coach-note.js';
-import { attackerPhrase, LINE_PLIES, targetName } from './explain-capture-notes.js';
+import { attackerPhrase, LINE_PLIES, targetName, WHY } from './explain-capture-notes.js';
 import { explainGoals, goalClauses } from './explain-goals.js';
 import type { GameReview } from './game-review.js';
 import type { MoveGrade, MoveReview, ReasonKind, ReviewReason } from './move-review.js';
@@ -17,6 +17,20 @@ export const GRADE_VI: Readonly<Record<MoveGrade, string>> = {
   mistake: 'Sai lầm',
   blunder: 'Sai lầm lớn',
 };
+
+/** Label for a mistake or blunder whose only fault is a chance not taken. */
+export const MISSED_CHANCE_VI = 'Bỏ lỡ cơ hội';
+type MissedChanceInput = Pick<MoveReview, 'grade' | 'missedChance'>;
+
+/** A mistake or blunder told as a missed chance (see MoveReview.missedChance). The grade stays, so the game summary and habits still count it. */
+export function isMissedChance(review: MissedChanceInput): boolean {
+  return (review.grade === 'mistake' || review.grade === 'blunder') && review.missedChance === true;
+}
+
+/** The grade as the coach says it: GRADE_VI, or MISSED_CHANCE_VI for a missed chance. */
+export function gradeLabel(review: MissedChanceInput): string {
+  return isMissedChance(review) ? MISSED_CHANCE_VI : GRADE_VI[review.grade];
+}
 
 /** Each reason as a habit: its Vietnamese name and the question that would have caught it. */
 export const HABITS: Readonly<Record<ReasonKind, { readonly name: string; readonly question: string }>> = {
@@ -52,8 +66,10 @@ function reasonNote(review: MoveReview, reason: ReviewReason): CoachNote {
       return note(reason.kind, `Đây là cạm bẫy: ăn ${targetName(reason.claim)} trông được lợi, nhưng engine đáp: ${line(reason.line.slice(0, LINE_PLIES))}.`, claimSquares(reason.claim));
     case 'ignored_threat':
       return note(reason.kind, `Bạn bỏ qua mối đe dọa: ${targetName(reason.claim)} đang bị ${attackerPhrase(reason.claim)} nhắm, mà nước này không cứu nó.`, claimSquares(reason.claim));
-    case 'missed_capture':
-      return note(reason.kind, `Bạn bỏ lỡ: ${moveToVietnamese(board, reason.claim.move)} ăn được ${targetName(reason.claim)}, engine đã xác nhận.`, claimSquares(reason.claim));
+    case 'missed_capture': {
+      const why = reason.claim.why ? `, vì ${WHY[reason.claim.why]}` : '';
+      return note(reason.kind, `Bạn bỏ lỡ: ${attackerPhrase(reason.claim)} ăn được ${targetName(reason.claim)} bằng ${moveToVietnamese(board, reason.claim.move)}${why}. Engine đã xác nhận nước ăn này tốt.`, claimSquares(reason.claim));
+    }
     case 'loses_material':
       return note(reason.kind, `Sau nước này, biến của engine là ${line(reason.line)}: bạn mất ${vietnameseNumber(reason.amount)} điểm quân.`, moveSquares(review.move));
     case 'ends_game':
@@ -81,11 +97,18 @@ export function moveLabel(review: Pick<MoveReview, 'moveNumber' | 'side'>): stri
  */
 export function explainMoveReview(review: MoveReview): CoachNote[] {
   const board = parseFen(review.fen);
-  const label = review.grade === 'best' && review.move !== review.best.move ? 'Ngang nước tốt nhất' : GRADE_VI[review.grade];
+  const label = review.grade === 'best' && review.move !== review.best.move ? 'Ngang nước tốt nhất' : gradeLabel(review);
   let text = `${moveLabel(review)}: ${moveToVietnamese(board, review.move)}. ${label}.`;
   if (review.grade === 'best') return [note('grade', text, moveSquares(review.move))];
   const loss = pawnsAbout(review.lossCp);
-  text += ` Nước tốt nhất là ${moveToVietnamese(board, review.best.move)}; nước của bạn ${loss ? `kém ${loss}` : 'đánh mất một khoảng quyết định ván cờ'}.`;
+  const better = moveToVietnamese(board, review.best.move);
+  if (isMissedChance(review)) {
+    // The engine's line after the played move answers "what about my plan?": it shows how the opponent meets it.
+    const after = review.played.pv.length > 1 ? ` Biến của engine sau nước của bạn: ${lineToVietnamese(board, review.played.pv.slice(0, LINE_PLIES))}.` : '';
+    text += ` Nước của bạn không làm hỏng thế cờ, nhưng ${better} ${loss ? `được hơn ${loss}` : 'quyết định được ván cờ'}.${after}`;
+  } else {
+    text += ` Nước tốt nhất là ${better}; nước của bạn ${loss ? `kém ${loss}` : 'đánh mất một khoảng quyết định ván cờ'}.`;
+  }
   const notes = [note('grade', text, [...moveSquares(review.move), ...moveSquares(review.best.move)])];
   if (!review.reasons.length) return notes;
   notes.push(...review.reasons.map((reason) => reasonNote(review, reason)));
@@ -100,7 +123,11 @@ export const HABITS_SHOWN = 3;
 /** The game summary (topic "summary") and the most frequent habits with the question to practise (topic "habit"). Per-move notes come from explainMoveReview. */
 export function explainGameReview(game: GameReview): CoachNote[] {
   const g = game.grades;
-  const notes = [note('summary', `Tổng kết: ${g.best} nước tốt nhất, ${g.good} nước tốt, ${g.inaccuracy} nước chưa chính xác, ${g.mistake} sai lầm, ${g.blunder} sai lầm lớn.`)];
+  // Missed chances are told apart per move, so the summary counts them apart too.
+  const missed = game.reviews.filter(isMissedChance);
+  const missedOf = (grade: MoveGrade) => missed.filter((r) => r.grade === grade).length;
+  const chances = missed.length ? `, ${missed.length} lần bỏ lỡ cơ hội` : '';
+  const notes = [note('summary', `Tổng kết: ${g.best} nước tốt nhất, ${g.good} nước tốt, ${g.inaccuracy} nước chưa chính xác, ${g.mistake - missedOf('mistake')} sai lầm, ${g.blunder - missedOf('blunder')} sai lầm lớn${chances}.`)];
   for (const habit of game.habits.slice(0, HABITS_SHOWN)) {
     const { name, question } = HABITS[habit.kind];
     notes.push(note('habit', `Thói quen cần sửa: ${name} (${habit.plies.length} lần, ở nước ${habit.moveNumbers.join(', ')}). Câu hỏi cần tập: ${question}`));

@@ -41,12 +41,30 @@ describe('reviewMove', () => {
 
   it('grades passing up a verified free piece as a missed capture', async () => {
     const fen = `${LONE_HORSE} w`;
-    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100], pv: ['d0d1', 'e9e8'] } } }]);
     expect(r.grade).toBe('blunder');
     expect(r.reasons.map((x) => x.kind)).toEqual(['missed_capture']);
     const notes = explainMoveReview(r);
     expectCleanNotes(notes);
-    expect(joined(notes)).toMatch(/Bạn bỏ lỡ: Xe 7 tiến 5 ăn được mã đen, engine đã xác nhận\./);
+    // The played move keeps the game level, so the coach tells it as a missed chance with the engine's line after it.
+    expect(notes.map((n) => n.topic)).toEqual(['grade', 'missed_capture', 'question']);
+    expect(joined(notes)).toMatch(/^Nước 1 \(đỏ\): Tướng 6 tiến 1\. Bỏ lỡ cơ hội\. Nước của bạn không làm hỏng thế cờ, nhưng Xe 7 tiến 5 được hơn khoảng 9,0 tốt\. Biến của engine sau nước của bạn: /);
+    expect(joined(notes)).toMatch(/Bạn bỏ lỡ: xe đỏ ăn được mã đen bằng Xe 7 tiến 5, vì không có quân nào bảo vệ\. Engine đã xác nhận nước ăn này tốt\./);
+  });
+
+  it('keeps the blunder label when the move that skipped a capture is also well below the best move that does not capture', async () => {
+    const fen = `${LONE_HORSE} w`;
+    // A quiet rook move keeps most of the advantage; the king move throws it away as well as the capture.
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, c0c1: { cp: 600, wdl: [950, 50, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    expect(r.reasons.map((x) => x.kind)).toEqual(['missed_capture']);
+    expect(r.missedChance).toBe(false);
+    expect(joined(explainMoveReview(r))).toMatch(/Sai lầm lớn\. Nước tốt nhất là Xe 7 tiến 5; nước của bạn kém khoảng 9,0 tốt\./);
+  });
+
+  it('tells a missed chance when the move is within half a pawn of the best move that does not capture', async () => {
+    const fen = `${LONE_HORSE} w`;
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, c0c1: { cp: 50, wdl: [150, 750, 100] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    expect([r.grade, r.missedChance]).toEqual(['blunder', true]);
   });
 
   it('still grades dropping a horse as a blunder in a decided game', async () => {
@@ -76,7 +94,7 @@ describe('reviewMove', () => {
     const missed = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { mate: 3, pv: ['c0c5', 'e9e8'] }, d0d1: 0 } }]);
     expect(missed.grade).toBe('mistake');
     expect(missed.reasons.map((x) => x.kind)).toContain('missed_mate');
-    expect(joined(explainMoveReview(missed))).toMatch(/nước của bạn đánh mất một khoảng quyết định ván cờ/);
+    expect(joined(explainMoveReview(missed))).toMatch(/Bỏ lỡ cơ hội\. Nước của bạn không làm hỏng thế cờ, nhưng Xe 7 tiến 5 quyết định được ván cờ\./);
   });
 
   it('rejects an illegal move', async () => {
@@ -133,5 +151,12 @@ describe('reviewGame', () => {
       'Thói quen cần sửa: bỏ qua mối đe dọa (2 lần, ở nước 3, 7). Câu hỏi cần tập: Đối phương đang dọa ăn quân nào của mình?',
       'Thói quen cần sửa: nước đi thiếu mục đích (1 lần, ở nước 5). Câu hỏi cần tập: Nước này làm quân nào của mình hoạt động tốt hơn?',
     ]);
+  });
+
+  it('counts a missed chance apart from the blunders in the summary', async () => {
+    const fen = `${LONE_HORSE} w`;
+    const missed = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    const game: GameReview = { reviews: [{ ...missed, ply: 1 }], grades: { best: 0, good: 0, inaccuracy: 0, mistake: 0, blunder: 1 }, habits: [] };
+    expect(explainGameReview(game)[0]?.text).toBe('Tổng kết: 0 nước tốt nhất, 0 nước tốt, 0 nước chưa chính xác, 0 sai lầm, 0 sai lầm lớn, 1 lần bỏ lỡ cơ hội.');
   });
 });

@@ -60,6 +60,10 @@ export interface MoveReview {
   readonly best: CandidateMove;
   /** Empty for best and good moves. */
   readonly reasons: readonly ReviewReason[];
+  /**
+   * The move's only faults are a missed capture or mate, and it scores within MISSED_CAPTURE_CP of the best move that is not one of those: the coach tells it as a missed chance, not as a move that spoiled anything. Absent on reviews stored before this field existed.
+   */
+  readonly missedChance?: boolean;
 }
 
 /**
@@ -171,6 +175,16 @@ function reasonsFor(coach: CoachSheet, played: CandidateMove, best: CandidateMov
   return out;
 }
 
+const MISSED_KINDS: ReadonlySet<ReasonKind> = new Set(['missed_capture', 'missed_mate']);
+
+/** See MoveReview.missedChance. Comparing with the best move that skips the missed capture or mate (not with a fixed score) keeps a move that also threw away a won game from reading as harmless. */
+function missedChance(coach: CoachSheet, played: CandidateMove, grade: MoveGrade, reasons: readonly ReviewReason[]): boolean {
+  if ((grade !== 'mistake' && grade !== 'blunder') || !reasons.length || !reasons.every((r) => MISSED_KINDS.has(r.kind))) return false;
+  const missed = new Set(reasons.map((r) => (r.kind === 'missed_capture' ? r.claim.move : coach.candidates[0]?.move)));
+  const other = coach.candidates.find((c) => !missed.has(c.move));
+  return other !== undefined && scoreValue(played) >= scoreValue(other) - MISSED_CAPTURE_CP;
+}
+
 /** Reviews `move` played in `fen`. Throws on an illegal FEN or move. */
 export async function reviewMove(fen: string, move: string, options: ReviewOptions): Promise<MoveReview> {
   const searchOptions: ReviewOptions = { multipv: 5, ...options, ...(options.depth === undefined && options.movetime === undefined ? { depth: 12 } : {}) };
@@ -210,6 +224,7 @@ export async function reviewMove(fen: string, move: string, options: ReviewOptio
         ? 'missed'
         : null;
   const grade = gradeOf({ isBest: move === best.move, drop, lossCp: played.lossCp, decided, materialLoss, mate });
+  const reasons = grade === 'best' || grade === 'good' ? [] : reasonsFor(coach, played, best, mate, ended);
 
   return {
     fen: sheet.fen,
@@ -222,6 +237,7 @@ export async function reviewMove(fen: string, move: string, options: ReviewOptio
     decided,
     played,
     best,
-    reasons: grade === 'best' || grade === 'good' ? [] : reasonsFor(coach, played, best, mate, ended),
+    reasons,
+    missedChance: missedChance(coach, played, grade, reasons),
   };
 }
