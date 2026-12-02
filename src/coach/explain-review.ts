@@ -3,8 +3,7 @@
 import { parseFen } from '../board/parse-fen.js';
 import type { GameEndReason } from '../game/game-status.js';
 import { claimSquares } from './capture-claims.js';
-import type { CandidateMove } from './build-coach-sheet.js';
-import { moveSquares, note, pawnsAbout, scoreValue, vietnameseNumber, type CoachNote } from './coach-note.js';
+import { moveSquares, note, pawnsAbout, vietnameseNumber, type CoachNote } from './coach-note.js';
 import { attackerPhrase, LINE_PLIES, targetName, WHY } from './explain-capture-notes.js';
 import { explainGoals, goalClauses } from './explain-goals.js';
 import type { GameReview } from './game-review.js';
@@ -21,23 +20,11 @@ export const GRADE_VI: Readonly<Record<MoveGrade, string>> = {
 
 /** Label for a mistake or blunder whose only fault is a chance not taken. */
 export const MISSED_CHANCE_VI = 'Bỏ lỡ cơ hội';
-/** Reasons that only say a better move existed: the played move itself gave nothing away. */
-const MISSED_ONLY: ReadonlySet<ReasonKind> = new Set(['missed_capture', 'missed_mate']);
-/** Lowest engine score, for the mover, at which the played move still holds the position (about half a pawn down). */
-export const STILL_HOLDS_CP = -50;
+type MissedChanceInput = Pick<MoveReview, 'grade' | 'missedChance'>;
 
-type MissedChanceInput = Pick<MoveReview, 'grade' | 'reasons'> & { readonly played: Pick<CandidateMove, 'scoreCp' | 'mate'> };
-
-/**
- * A mistake or blunder by score whose reasons are only a missed capture or mate, while the played move still holds the position. The grade stays (the game summary and habits count it), but the coach tells it as a missed chance: calling a sound developing move that skipped a free pawn a "big blunder" reads as if the move itself lost something.
- */
+/** A mistake or blunder told as a missed chance (see MoveReview.missedChance). The grade stays, so the game summary and habits still count it. */
 export function isMissedChance(review: MissedChanceInput): boolean {
-  return (
-    (review.grade === 'mistake' || review.grade === 'blunder') &&
-    review.reasons.length > 0 &&
-    review.reasons.every((r) => MISSED_ONLY.has(r.kind)) &&
-    scoreValue(review.played) >= STILL_HOLDS_CP
-  );
+  return (review.grade === 'mistake' || review.grade === 'blunder') && review.missedChance === true;
 }
 
 /** The grade as the coach says it: GRADE_VI, or MISSED_CHANCE_VI for a missed chance. */
@@ -117,7 +104,7 @@ export function explainMoveReview(review: MoveReview): CoachNote[] {
   const better = moveToVietnamese(board, review.best.move);
   if (isMissedChance(review)) {
     // The engine's line after the played move answers "what about my plan?": it shows how the opponent meets it.
-    const after = review.played.pv.length ? ` Biến của engine sau nước của bạn: ${lineToVietnamese(board, review.played.pv.slice(0, LINE_PLIES))}.` : '';
+    const after = review.played.pv.length > 1 ? ` Biến của engine sau nước của bạn: ${lineToVietnamese(board, review.played.pv.slice(0, LINE_PLIES))}.` : '';
     text += ` Nước của bạn không làm hỏng thế cờ, nhưng ${better} ${loss ? `được hơn ${loss}` : 'quyết định được ván cờ'}.${after}`;
   } else {
     text += ` Nước tốt nhất là ${better}; nước của bạn ${loss ? `kém ${loss}` : 'đánh mất một khoảng quyết định ván cờ'}.`;

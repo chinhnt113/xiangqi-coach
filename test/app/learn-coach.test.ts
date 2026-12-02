@@ -4,11 +4,10 @@ import { HABITS } from '../../src/coach/index.js';
 import { moveFeedback, threatWarning } from '../../app/play/learn-coach.js';
 
 const n = (topic: string, squares: string[] = []): CoachNote => ({ topic, text: topic, squares });
-const review = (grade: MoveReview['grade'], kinds: ReviewReason['kind'][] = [], scoreCp = -300): Pick<MoveReview, 'grade' | 'reasons' | 'move' | 'played'> => ({
+const review = (grade: MoveReview['grade'], kinds: ReviewReason['kind'][] = [], missedChance = false): Pick<MoveReview, 'grade' | 'reasons' | 'move' | 'missedChance'> => ({
   grade,
   move: 'h2e2',
-  // Only the score is read from the played line.
-  played: { scoreCp, mate: null } as MoveReview['played'],
+  missedChance,
   // Only the kind is read by moveFeedback.
   reasons: kinds.map((kind) => ({ kind }) as ReviewReason),
 });
@@ -23,8 +22,8 @@ describe('moveFeedback', () => {
   });
 
   it('stops on a missed capture that still holds the position, labelled as a missed chance', () => {
-    expect(moveFeedback(review('blunder', ['missed_capture'], 50), [n('missed_capture', ['e2', 'e6'])])).toMatchObject({ kind: 'stop', grade: 'Bỏ lỡ cơ hội', squares: ['e2', 'e6'] });
-    expect(moveFeedback(review('blunder', ['missed_capture'], -200), [])).toMatchObject({ kind: 'stop', grade: 'Sai lầm lớn' });
+    expect(moveFeedback(review('blunder', ['missed_capture'], true), [n('missed_capture', ['e2', 'e6'])])).toMatchObject({ kind: 'stop', grade: 'Bỏ lỡ cơ hội', squares: ['e2', 'e6'] });
+    expect(moveFeedback(review('blunder', ['missed_capture']), [])).toMatchObject({ kind: 'stop', grade: 'Sai lầm lớn' });
   });
 
   it('stops on a mistake and falls back to the played move squares when every note would reveal the answer', () => {

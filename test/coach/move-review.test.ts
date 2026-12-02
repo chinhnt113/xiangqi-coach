@@ -41,7 +41,7 @@ describe('reviewMove', () => {
 
   it('grades passing up a verified free piece as a missed capture', async () => {
     const fen = `${LONE_HORSE} w`;
-    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100], pv: ['d0d1', 'e9e8'] } } }]);
     expect(r.grade).toBe('blunder');
     expect(r.reasons.map((x) => x.kind)).toEqual(['missed_capture']);
     const notes = explainMoveReview(r);
@@ -52,11 +52,19 @@ describe('reviewMove', () => {
     expect(joined(notes)).toMatch(/Bạn bỏ lỡ: xe đỏ ăn được mã đen bằng Xe 7 tiến 5, vì không có quân nào bảo vệ\. Engine đã xác nhận nước ăn này tốt\./);
   });
 
-  it('keeps the blunder label when the move that skipped a capture also leaves the mover worse', async () => {
+  it('keeps the blunder label when the move that skipped a capture is also well below the best move that does not capture', async () => {
     const fen = `${LONE_HORSE} w`;
-    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, d0d1: { cp: -100, wdl: [50, 600, 350] } } }]);
+    // A quiet rook move keeps most of the advantage; the king move throws it away as well as the capture.
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, c0c1: { cp: 600, wdl: [950, 50, 0] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
     expect(r.reasons.map((x) => x.kind)).toEqual(['missed_capture']);
-    expect(joined(explainMoveReview(r))).toMatch(/Sai lầm lớn\. Nước tốt nhất là Xe 7 tiến 5; nước của bạn kém khoảng 10,0 tốt\./);
+    expect(r.missedChance).toBe(false);
+    expect(joined(explainMoveReview(r))).toMatch(/Sai lầm lớn\. Nước tốt nhất là Xe 7 tiến 5; nước của bạn kém khoảng 9,0 tốt\./);
+  });
+
+  it('tells a missed chance when the move is within half a pawn of the best move that does not capture', async () => {
+    const fen = `${LONE_HORSE} w`;
+    const r = await review(fen, 'd0d1', [{ fen, moves: { c0c5: { cp: 900, wdl: [1000, 0, 0] }, c0c1: { cp: 50, wdl: [150, 750, 100] }, d0d1: { cp: 0, wdl: [100, 800, 100] } } }]);
+    expect([r.grade, r.missedChance]).toEqual(['blunder', true]);
   });
 
   it('still grades dropping a horse as a blunder in a decided game', async () => {

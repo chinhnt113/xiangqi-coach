@@ -28,7 +28,7 @@ export type MoveFeedback =
 const REVEALING = new Set(['missed_mate', 'positional', 'grade', 'question']);
 
 /** Feedback on the player's move. `notes` are explainMoveReview(review). */
-export function moveFeedback(review: Pick<MoveReview, 'grade' | 'reasons' | 'move' | 'played'>, notes: readonly CoachNote[]): MoveFeedback {
+export function moveFeedback(review: Pick<MoveReview, 'grade' | 'reasons' | 'move' | 'missedChance'>, notes: readonly CoachNote[]): MoveFeedback {
   const grade = gradeLabel(review);
   const questions = [...new Set(review.reasons.map((reason) => HABITS[reason.kind].question))];
   if (review.grade === 'mistake' || review.grade === 'blunder') {
