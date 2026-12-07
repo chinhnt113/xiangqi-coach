@@ -8,7 +8,7 @@ The browser app in `app/` is a PWA written in TypeScript without a UI framework.
 | --- | --- |
 | `npm run build:app` | Builds `dist/` for static hosting. Copies the engine from `PIKAFISH_WASM_DIR` (default `demo/engine`, see the README's Engine section). |
 | `npm run serve:app` | Serves `dist/` with COOP/COEP on port 8772, at `/` and under `/xiangqi-coach/`. |
-| `npm run check:app` | Headless Chrome at 375x812: plays a full Learn game against level 1, a short Rated game with one bad move, opens the review, solves a puzzle after one deliberate wrong move, completes a lesson step, opens Progress and checks the rating chart and the habit chart, leaves a running Rated game and checks it is saved as a resignation, reloads on Play during a Rated game and checks the next start records it as a resignation with the notice over the Play page, checks the credits in Settings and the shipped puzzle sources, reloads offline (engine and puzzle list), and fails on any FEN, UCI or square name in visible text or when the bottom bar does not fit. Starts `app/serve.py` itself when nothing answers on port 8772. `APP_SCREENSHOTS_DIR=dir` saves screenshots. |
+| `npm run check:app` | Headless Chrome at 375x812: plays a full Learn game against level 1, a short Rated game with one bad move, opens the review, checks the puzzle task and move progress, solves a puzzle after one deliberate wrong move, completes a lesson step, opens Progress and checks the rating chart and the habit chart, leaves a running Rated game and checks it is saved as a resignation, reloads on Play during a Rated game and checks the next start records it as a resignation with the notice over the Play page, checks the credits in Settings and the shipped puzzle sources, reloads offline (engine and puzzle list), and fails on any FEN, UCI or square name in visible text or when the bottom bar does not fit. Starts `app/serve.py` itself when nothing answers on port 8772. `APP_SCREENSHOTS_DIR=dir` saves screenshots. |
 | `scripts/deploy-gh-pages.sh` | Builds `dist/` and publishes it on the `gh-pages` branch (see Deploy). Needs `PIKAFISH_WASM_DIR`. |
 | `node app/tools/render-icons.mjs` | Renders `app/icons/icon.svg` to the PNG icons after a change to the SVG. |
 
@@ -28,7 +28,7 @@ The browser app in `app/` is a PWA written in TypeScript without a UI framework.
 | `app/play/play-session.ts` | The game against the bot: turn loop, Learn-mode coaching, end, rating, saving. |
 | `app/play/learn-coach.ts` | Learn-mode rules (when the coach stops, what it asks, which squares it highlights) and `LEARN_SEARCH`. |
 | `app/play/rated-game-recovery.ts` | Records a Rated game a closed or reloaded page left in progress (see Rated games). |
-| `app/puzzles/` | Puzzle rules (`puzzle-run.ts`: move check, scoring, statuses, next suggestion, wrong-move feedback), hints and labels (`puzzle-hints.ts`), the solver view. |
+| `app/puzzles/` | Puzzle rules (`puzzle-run.ts`: move check, scoring, statuses, next suggestion, wrong-move feedback), hints, labels and the task shown above the board, goal and move count (`puzzle-hints.ts`), the solver view. |
 | `app/lessons/` | Lesson rules (`lesson-steps.ts`: item order, move matching, statuses) and the lesson player view. |
 | `app/progress/` | Habit counts of finished games and the game review that produces them (`game-habits.ts`), weekly grouping, the SVG rating chart and the SVG habit chart. |
 | `app/content/content-data.ts` | Fetches and validates `data/puzzles.json` and `data/lessons.json`. |

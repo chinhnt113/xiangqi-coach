@@ -2,7 +2,7 @@
 
 import type { Puzzle } from '../../scripts/puzzles/puzzle-types.js';
 import { loadPuzzles } from '../content/content-data.js';
-import { DIFFICULTY_LABEL, THEME_LABEL } from '../puzzles/puzzle-hints.js';
+import { DIFFICULTY_LABEL, playerMoveCount, THEME_LABEL } from '../puzzles/puzzle-hints.js';
 import { puzzleStatuses, suggestPuzzle, type PuzzleStatus } from '../puzzles/puzzle-run.js';
 import { renderPuzzleSolver } from '../puzzles/puzzle-solver-view.js';
 import { routeHash, type Page } from '../router.js';
@@ -26,7 +26,7 @@ function puzzleLink(puzzle: Puzzle, number: number, status: PuzzleStatus | undef
     'a',
     { class: `history-item puzzle-${status ?? 'new'}`, href: routeHash('puzzles', puzzle.id) },
     h('strong', {}, `Bài ${number} · ${DIFFICULTY_LABEL[puzzle.difficulty]}${status ? ` · ${STATUS_LABEL[status]}` : ''}`),
-    h('span', { class: 'muted small' }, `${themeText(puzzle) || THEME_LABEL.mate} · khoảng ${puzzle.rating} điểm`),
+    h('span', { class: 'muted small' }, `${themeText(puzzle) || THEME_LABEL.mate} · ${playerMoveCount(puzzle)} nước · khoảng ${puzzle.rating} điểm`),
   );
 }
 

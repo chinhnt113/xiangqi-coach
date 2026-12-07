@@ -11,7 +11,7 @@ import type { PuzzleAttempt } from '../storage/storage-schema.js';
 import { h } from '../ui/dom.js';
 import { errorText } from '../ui/error-text.js';
 import { SIDE_LABEL, signedDelta } from '../ui/vietnamese-labels.js';
-import { DIFFICULTY_LABEL, puzzleHints, THEME_LABEL } from './puzzle-hints.js';
+import { DIFFICULTY_LABEL, playerMoveCount, puzzleHints, puzzleTask, THEME_LABEL } from './puzzle-hints.js';
 import { attemptOutcome, checkPuzzleMove, wrongMoveFeedback, type WrongMoveFeedback } from './puzzle-run.js';
 
 /** Depth of the engine check that finds the reply refuting a wrong move; a few tens of ms on a phone. */
@@ -89,9 +89,12 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
   board.setFlipped(side === 'black');
   const status = h('p', { class: 'status', 'aria-live': 'polite', 'data-testid': 'puzzle-status' });
   const panel = h('section', { class: 'card coach', 'aria-live': 'polite', 'data-testid': 'puzzle-panel' });
+  // The task sits above the board for the whole puzzle, so the goal and the move count are seen first on a phone too, where the side column falls below the board.
+  const task = h('p', { class: 'puzzle-task', 'data-testid': 'puzzle-task' }, puzzleTask(puzzle, side));
+  const total = playerMoveCount(puzzle);
   const info = h('p', { class: 'game-info' }, `Bạn cầm ${SIDE_LABEL[side]} · ${DIFFICULTY_LABEL[puzzle.difficulty]} · khoảng ${puzzle.rating} điểm`);
   root.append(
-    h('div', { class: 'play-layout' }, h('div', { class: 'board-column' }, info, board.element, status), h('div', { class: 'side-column' }, panel, attribution(puzzle), h('a', { class: 'button', href: routeHash('puzzles') }, 'Về danh sách bài tập'))),
+    h('div', { class: 'play-layout' }, h('div', { class: 'board-column' }, info, task, board.element, status), h('div', { class: 'side-column' }, panel, attribution(puzzle), h('a', { class: 'button', href: routeHash('puzzles') }, 'Về danh sách bài tập'))),
   );
 
   /** Hints shown for the move due; only meaningful while `run.game` is the position before that move. */
@@ -167,7 +170,7 @@ export function renderPuzzleSolver(root: HTMLElement, puzzle: Puzzle, next: { hr
     board.setHighlights(run.phase === 'player' ? (lastHint?.squares ?? []) : []);
     board.setArrows(run.phase === 'wrong' ? (run.feedback?.arrows ?? []) : run.phase === 'player' ? (lastHint?.arrows ?? []) : []);
     board.setInteractive(run.phase === 'player' ? { legalMoves: run.game.legalMoves, onMove } : null);
-    status.textContent = { player: 'Đến lượt bạn: tìm nước thắng.', reply: 'Đối phương đang đi…', wrong: 'Chưa đúng.', solved: 'Bạn đã giải xong!' }[run.phase];
+    status.textContent = { player: `Đến lượt bạn: nước ${run.step / 2 + 1}/${total}.`, reply: 'Đối phương đang đi…', wrong: 'Chưa đúng.', solved: 'Bạn đã giải xong!' }[run.phase];
 
     const parts: (HTMLElement | null)[] = [];
     if (run.phase === 'wrong' && run.feedback) {

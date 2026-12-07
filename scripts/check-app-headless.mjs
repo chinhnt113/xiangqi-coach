@@ -2,7 +2,7 @@
 // 1. plays a full Learn-mode game as Red against level 1 through the board's tap targets (moves suggested by the engine through the ?test hook; one deliberately bad move to make the coach stop, then "Xem lý do" and "Đi lại");
 // 2. plays a short Rated game with one bad move and resigns, and checks the rating change;
 // 3. opens the review of the first game from History and checks that the summary and per-move notes render and that stepping works;
-// 4. solves a three-move puzzle by tapping squares, after one deliberate wrong move whose feedback and take-back it checks, and checks the rating change;
+// 4. checks the puzzle task and move progress, then solves a three-move puzzle by tapping squares, after one deliberate wrong move whose feedback and take-back it checks, and checks the rating change;
 // 5. completes the first move step of a lesson and checks that the lesson list shows it in progress;
 // 6. opens Progress and checks the rating chart (game and puzzle markers), the rating with its RD, the weekly habits chart and list;
 // 7. leaves a running Rated game for another page, accepts the warning and checks that the game is saved as a resignation;
@@ -207,6 +207,11 @@ async function run(chrome) {
   const puzzleId = await evaluate(`fetch('data/puzzles.json').then((r) => r.json()).then((list) => list.find((p) => p.solution.length === 3).id)`);
   await call('Page.navigate', { url: isolatedUrl(`#/puzzles/${puzzleId}`) });
   const firstStep = await waitFor('the puzzle board', `(() => { const p = window.xqTest.puzzle(); return p?.phase === 'player' && p; })()`, 10_000);
+  // The task (goal and move count) and the move progress are on screen before the first move.
+  const task = await evaluate(`document.querySelector('[data-testid=puzzle-task]')?.textContent ?? ''`);
+  if (!/^Đề bài: (chiếu bí|thắng quân) trong 2 nước của bạn/.test(task)) throw new Error(`unexpected puzzle task: ${task}`);
+  const progress = await evaluate(`document.querySelector('[data-testid=puzzle-status]')?.textContent ?? ''`);
+  if (progress !== 'Đến lượt bạn: nước 1/2.') throw new Error(`unexpected puzzle progress: ${progress}`);
   await tapMove(firstStep.legalMoves.find((move) => move !== firstStep.expected));
   const wrongText = await waitFor('wrong-move feedback', `document.querySelector('[data-testid=puzzle-wrong]')?.textContent`, 10_000);
   if (!wrongText.startsWith('Chưa phải đáp án.')) throw new Error(`unexpected wrong-move feedback: ${wrongText}`);
