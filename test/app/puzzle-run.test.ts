@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { forbiddenTextReason } from '../../scripts/lessons/lesson-schema.js';
 import type { Puzzle } from '../../scripts/puzzles/puzzle-types.js';
 import { createGame, playMove } from '../../src/game/game-record.js';
-import { puzzleHints } from '../../app/puzzles/puzzle-hints.js';
+import { playerMoveCount, puzzleHints, puzzleTask } from '../../app/puzzles/puzzle-hints.js';
 import { attemptOutcome, checkPuzzleMove, puzzleStatuses, suggestPuzzle, wrongMoveFeedback } from '../../app/puzzles/puzzle-run.js';
 import type { PuzzleAttempt } from '../../app/storage/storage-schema.js';
 
@@ -134,6 +134,28 @@ describe('puzzleHints', () => {
         }
         game = playMove(game, move);
       });
+    }
+  });
+});
+
+describe('puzzleTask', () => {
+  const fork = puzzles.find((p) => p.id === 'composed-fork-1');
+
+  it('states a mate in one and a longer win of material with the move count', () => {
+    expect(puzzleTask(doubleCannon, 'red')).toBe('Đề bài: chiếu bí Tướng Đen ngay trong 1 nước.');
+    expect(fork && [playerMoveCount(fork), puzzleTask(fork, 'red')]).toEqual([
+      2,
+      'Đề bài: thắng quân trong 2 nước của bạn, tức là ăn được quân mà Đen không gỡ lại được. Không cần chiếu bí. Máy đi các nước đáp của Đen.',
+    ]);
+    expect(puzzleTask({ solution: ['a', 'b', 'c', 'd', 'e'], mate: true }, 'black')).toBe('Đề bài: chiếu bí Tướng Đỏ trong 3 nước của bạn. Máy đi các nước đáp của Đỏ.');
+  });
+
+  it('gives every puzzle a goal it can reach: mate puzzles say mate, the rest win material', () => {
+    for (const puzzle of puzzles) {
+      expect(puzzle.mate || puzzle.themes.includes('material'), puzzle.id).toBe(true);
+      const mateIn = puzzle.themes.map((t) => /^mateIn(\d)$/.exec(t)?.[1]).find((n) => n !== undefined);
+      if (mateIn) expect(playerMoveCount(puzzle), puzzle.id).toBe(Number(mateIn));
+      expect(forbiddenTextReason(puzzleTask(puzzle, createGame(puzzle.fen).sideToMove)), puzzle.id).toBeNull();
     }
   });
 });
