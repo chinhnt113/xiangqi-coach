@@ -3,7 +3,7 @@
  * 2. Offline play: precaches the app shell (with the puzzle and lesson data) on install and caches the engine files (about 52 MB with the net) the first time the page fetches them. Both caches are cache-first; a new build changes this file's version strings, which installs a new worker that drops the old caches.
  * scripts/build-app.mjs replaces the four placeholders below. Paths are relative to the worker's scope, so the app works at / and under /xiangqi-coach/. */
 
-const SHELL_VERSION = '7e6b041f9dc2';
+const SHELL_VERSION = 'af10a62d51f7';
 const ENGINE_VERSION = '3f4b077e6702';
 const SHELL_FILES = ["index.html","app.js","styles.css","manifest.webmanifest","pikafish-worker.js","LICENSE.txt","data/puzzles.json","data/lessons.json","data/puzzle-sources.txt","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/icon.svg"];
 const ENGINE_FILES = ["engine/pikafish.js","engine/pikafish.wasm","engine/net-manifest.json","engine/pikafish.nnue.part-a","engine/pikafish.nnue.part-b","engine/pikafish.nnue.part-c","engine/ffish.wasm","engine/COPYING.txt"];
